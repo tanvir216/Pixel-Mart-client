@@ -10,7 +10,14 @@ export default function ComparePage() {
   const { compare, toggleCompare, clearCompare } = useCart();
 
   const rows = [
-    { label: "Price", render: (p) => <span className="pm-heading text-xl font-extrabold text-violet-700">{formatPrice(effectivePrice(p))}</span> },
+    {
+      label: "Price",
+      render: (p) => (
+        <span className="pm-heading text-xl font-extrabold text-violet-700">
+          {formatPrice(effectivePrice(p))}
+        </span>
+      ),
+    },
     { label: "Regular price", render: (p) => formatPrice(p.price) },
     { label: "Category", render: (p) => p.category },
     { label: "Seller", render: (p) => p.sellerName },
@@ -18,7 +25,8 @@ export default function ComparePage() {
       label: "Rating",
       render: (p) => (
         <span className="inline-flex items-center gap-2">
-          <Stars value={p.ratingAvg} size={15} /> {Number(p.ratingAvg || 0).toFixed(1)} ({p.ratingCount || 0})
+          <Stars value={p.ratingAvg} size={15} />{" "}
+          {Number(p.ratingAvg || 0).toFixed(1)} ({p.ratingCount || 0})
         </span>
       ),
     },
@@ -39,7 +47,11 @@ export default function ComparePage() {
         <EmptyState
           title="Nothing to compare yet"
           message="Tap the compare icon on any product card to add it here (maximum 3 products)."
-          action={<Link href="/explore" className="pm-btn pm-btn-primary">Explore Products</Link>}
+          action={
+            <Link href="/explore" className="pm-btn pm-btn-primary">
+              Explore Products
+            </Link>
+          }
         />
       ) : (
         <>
@@ -49,15 +61,30 @@ export default function ComparePage() {
                 <tr>
                   <th className="w-44">Product</th>
                   {compare.map((product) => (
-                    <th key={product._id} className="!normal-case !tracking-normal">
+                    <th
+                      key={product._id}
+                      className="!normal-case !tracking-normal"
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={product.thumbnail} alt={product.name} className="h-32 w-full rounded-xl object-cover" />
-                      <p className="pm-heading mt-3 text-base font-bold text-slate-800">{product.name}</p>
+                      <img
+                        src={product.thumbnail}
+                        alt={product.name}
+                        className="h-32 w-full rounded-xl object-cover"
+                      />
+                      <p className="pm-heading mt-3 text-base font-bold text-slate-800">
+                        {product.name}
+                      </p>
                       <div className="mt-3 flex gap-2">
-                        <Link href={`/products/${product._id}`} className="pm-btn pm-btn-primary !px-3 !py-2 text-sm">
+                        <Link
+                          href={`/products/${product._id}`}
+                          className="pm-btn pm-btn-primary !px-3 !py-2 text-sm"
+                        >
                           <Eye size={15} /> Details
                         </Link>
-                        <button onClick={() => toggleCompare(product)} className="pm-btn pm-btn-outline !px-3 !py-2 text-sm text-rose-600">
+                        <button
+                          onClick={() => toggleCompare(product)}
+                          className="pm-btn pm-btn-outline !px-3 !py-2 text-sm text-rose-600"
+                        >
                           <Trash2 size={15} /> Remove
                         </button>
                       </div>
@@ -68,7 +95,9 @@ export default function ComparePage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.label}>
-                    <td className="font-semibold text-slate-500">{row.label}</td>
+                    <td className="font-semibold text-slate-500">
+                      {row.label}
+                    </td>
                     {compare.map((product) => (
                       <td key={product._id}>{row.render(product)}</td>
                     ))}
@@ -81,7 +110,10 @@ export default function ComparePage() {
             <Link href="/explore" className="pm-btn pm-btn-outline">
               <Scale size={17} /> Add More Products
             </Link>
-            <button onClick={clearCompare} className="pm-btn pm-btn-ghost text-rose-600">
+            <button
+              onClick={clearCompare}
+              className="pm-btn pm-btn-ghost text-rose-600"
+            >
               Clear comparison
             </button>
           </div>
