@@ -5,14 +5,32 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
-  ShoppingCart, Zap, Heart, Scale, ShieldCheck, Download, FileArchive,
-  HardDrive, CalendarClock, Tag, BadgeCheck, Pencil, Trash2, Star,
+  ShoppingCart,
+  Zap,
+  Heart,
+  Scale,
+  ShieldCheck,
+  Download,
+  FileArchive,
+  HardDrive,
+  CalendarClock,
+  Tag,
+  BadgeCheck,
+  Pencil,
+  Trash2,
+  Star,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { formatPrice, formatDate, effectivePrice } from "@/lib/utils";
 import { useAuth, useCart } from "@/components/Providers";
 import ProductCard from "@/components/ProductCard";
-import { Stars, Avatar, EmptyState, Spinner, SectionHeading } from "@/components/ui";
+import {
+  Stars,
+  Avatar,
+  EmptyState,
+  Spinner,
+  SectionHeading,
+} from "@/components/ui";
 
 export default function ProductDetailsPage() {
   const { id } = useParams();
@@ -30,23 +48,26 @@ export default function ProductDetailsPage() {
   const [comment, setComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  const load = useCallback(async (initial = false) => {
-    if (initial) setLoading(true);
-    try {
-      const [productRes, reviewRes] = await Promise.all([
-        apiFetch(`/api/products/${id}`),
-        apiFetch(`/api/reviews/product/${id}?limit=20`, { auth: false }),
-      ]);
-      setProduct(productRes.data);
-      setRelated(productRes.related || []);
-      setActiveImage((prev) => prev || productRes.data.thumbnail);
-      setReviews(reviewRes.data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
+  const load = useCallback(
+    async (initial = false) => {
+      if (initial) setLoading(true);
+      try {
+        const [productRes, reviewRes] = await Promise.all([
+          apiFetch(`/api/products/${id}`),
+          apiFetch(`/api/reviews/product/${id}?limit=20`, { auth: false }),
+        ]);
+        setProduct(productRes.data);
+        setRelated(productRes.related || []);
+        setActiveImage((prev) => prev || productRes.data.thumbnail);
+        setReviews(reviewRes.data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [id],
+  );
 
   useEffect(() => {
     setActiveImage("");
@@ -59,18 +80,30 @@ export default function ProductDetailsPage() {
       <div className="pm-container py-16">
         <EmptyState
           title="Product not found"
-          message={error || "This product may have been removed or is not approved yet."}
-          action={<Link href="/explore" className="pm-btn pm-btn-primary">Explore Products</Link>}
+          message={
+            error ||
+            "This product may have been removed or is not approved yet."
+          }
+          action={
+            <Link href="/explore" className="pm-btn pm-btn-primary">
+              Explore Products
+            </Link>
+          }
         />
       </div>
     );
   }
 
   const price = effectivePrice(product);
-  const hasDiscount = product.discountPrice > 0 && product.discountPrice < product.price;
-  const myReview = user ? reviews.find((r) => String(r.buyerId) === String(user._id)) : null;
+  const hasDiscount =
+    product.discountPrice > 0 && product.discountPrice < product.price;
+  const myReview = user
+    ? reviews.find((r) => String(r.buyerId) === String(user._id))
+    : null;
   const isOwnProduct = user && String(product.sellerId) === String(user._id);
-  const gallery = [product.thumbnail, ...(product.previewImages || [])].filter(Boolean);
+  const gallery = [product.thumbnail, ...(product.previewImages || [])].filter(
+    Boolean,
+  );
 
   function requireLogin(next) {
     if (!sessionUser) {
@@ -96,7 +129,9 @@ export default function ProductDetailsPage() {
   async function handleWishlist() {
     if (!requireLogin()) return;
     try {
-      await apiFetch(`/api/users/me/wishlist/${product._id}`, { method: "POST" });
+      await apiFetch(`/api/users/me/wishlist/${product._id}`, {
+        method: "POST",
+      });
       toast.success("Added to your wishlist.");
     } catch (err) {
       toast.error(err.message);
@@ -105,7 +140,10 @@ export default function ProductDetailsPage() {
 
   function handleCompare() {
     const result = toggleCompare(product);
-    if (result === "added") toast.success("Added to comparison. Open the compare page from the navbar.");
+    if (result === "added")
+      toast.success(
+        "Added to comparison. Open the compare page from the navbar.",
+      );
     else if (result === "removed") toast.success("Removed from comparison.");
     else toast.error("You can compare up to 3 products.");
   }
@@ -154,9 +192,18 @@ export default function ProductDetailsPage() {
   return (
     <div className="pm-container py-12">
       <nav className="mb-6 text-sm text-slate-500">
-        <Link href="/" className="hover:text-violet-700">Home</Link> /{" "}
-        <Link href="/explore" className="hover:text-violet-700">Explore</Link> /{" "}
-        <Link href={`/explore?category=${encodeURIComponent(product.category)}`} className="hover:text-violet-700">
+        <Link href="/" className="hover:text-violet-700">
+          Home
+        </Link>{" "}
+        /{" "}
+        <Link href="/explore" className="hover:text-violet-700">
+          Explore
+        </Link>{" "}
+        /{" "}
+        <Link
+          href={`/explore?category=${encodeURIComponent(product.category)}`}
+          className="hover:text-violet-700"
+        >
           {product.category}
         </Link>{" "}
         / <span className="font-medium text-slate-800">{product.name}</span>
@@ -165,9 +212,14 @@ export default function ProductDetailsPage() {
       <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr]">
         {/* Gallery */}
         <div>
-          <div className="pm-card overflow-hidden">
+          <div className="pm-card group relative overflow-hidden shadow-2xl shadow-violet-200/50">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={activeImage} alt={product.name} className="aspect-[16/10] w-full object-cover" />
+            <img
+              src={activeImage}
+              alt={product.name}
+              className="aspect-[16/10] w-full object-cover transition duration-700 group-hover:scale-[1.03]"
+            />
+            <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#17122b]/35 via-transparent to-transparent" />
           </div>
           {gallery.length > 1 && (
             <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-5">
@@ -176,19 +228,29 @@ export default function ProductDetailsPage() {
                   key={`${img}-${i}`}
                   onClick={() => setActiveImage(img)}
                   className={`overflow-hidden rounded-xl border-2 transition ${
-                    activeImage === img ? "border-violet-600" : "border-transparent opacity-75 hover:opacity-100"
+                    activeImage === img
+                      ? "border-violet-600"
+                      : "border-transparent opacity-75 hover:opacity-100"
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img} alt={`${product.name} preview ${i + 1}`} className="aspect-[4/3] w-full object-cover" />
+                  <img
+                    src={img}
+                    alt={`${product.name} preview ${i + 1}`}
+                    className="aspect-[4/3] w-full object-cover"
+                  />
                 </button>
               ))}
             </div>
           )}
 
           <div className="pm-card mt-8 p-6 sm:p-8">
-            <h2 className="pm-heading text-2xl font-bold">About this product</h2>
-            <p className="mt-4 whitespace-pre-line leading-relaxed text-slate-600">{product.description}</p>
+            <h2 className="pm-heading text-2xl font-bold">
+              About this product
+            </h2>
+            <p className="mt-4 whitespace-pre-line leading-relaxed text-slate-600">
+              {product.description}
+            </p>
             {product.tags?.length > 0 && (
               <div className="mt-6 flex flex-wrap gap-2">
                 {product.tags.map((tag) => (
@@ -207,64 +269,122 @@ export default function ProductDetailsPage() {
 
         {/* Purchase panel */}
         <div>
-          <div className="lg:sticky lg:top-24">
-            <span className="pm-badge bg-violet-100 text-violet-700">{product.category}</span>
-            <h1 className="pm-heading mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">{product.name}</h1>
-            <p className="mt-3 leading-relaxed text-slate-500">{product.shortDescription}</p>
+          <div className="lg:sticky lg:top-32">
+            <span className="pm-badge bg-violet-100 text-violet-700">
+              {product.category}
+            </span>
+            <h1 className="pm-heading mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">
+              {product.name}
+            </h1>
+            <p className="mt-3 leading-relaxed text-slate-500">
+              {product.shortDescription}
+            </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
               <span className="flex items-center gap-2">
                 <Stars value={product.ratingAvg} />
                 <strong>{Number(product.ratingAvg || 0).toFixed(1)}</strong>
-                <span className="text-slate-400">({product.ratingCount || 0} reviews)</span>
+                <span className="text-slate-400">
+                  ({product.ratingCount || 0} reviews)
+                </span>
               </span>
-              <span className="text-slate-500">{product.totalSales || 0} sales</span>
+              <span className="text-slate-500">
+                {product.totalSales || 0} sales
+              </span>
             </div>
 
             <p className="mt-4 text-sm text-slate-500">
               Sold by{" "}
-              <Link href={`/sellers/${product.sellerId}`} className="inline-flex items-center gap-1 font-semibold text-violet-700 hover:underline">
+              <Link
+                href={`/sellers/${product.sellerId}`}
+                className="inline-flex items-center gap-1 font-semibold text-violet-700 hover:underline"
+              >
                 {product.sellerName} <BadgeCheck size={15} />
               </Link>
             </p>
 
-            <div className="pm-card mt-6 p-6">
+            <div className="pm-card relative mt-6 overflow-hidden p-6 shadow-2xl shadow-violet-200/50">
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-violet-600 via-fuchsia-500 to-amber-400"
+              />
               <div className="flex items-baseline gap-3">
-                <span className="pm-heading text-4xl font-black text-violet-700">{formatPrice(price)}</span>
+                <span className="pm-heading pm-gradient-text text-4xl font-black">
+                  {formatPrice(price)}
+                </span>
                 {hasDiscount && (
                   <>
-                    <span className="text-lg text-slate-400 line-through">{formatPrice(product.price)}</span>
+                    <span className="text-lg text-slate-400 line-through">
+                      {formatPrice(product.price)}
+                    </span>
                     <span className="pm-badge bg-rose-100 text-rose-600">
-                      Save {Math.round(((product.price - price) / product.price) * 100)}%
+                      Save{" "}
+                      {Math.round(
+                        ((product.price - price) / product.price) * 100,
+                      )}
+                      %
                     </span>
                   </>
                 )}
               </div>
 
               <dl className="mt-5 space-y-2.5 border-t border-violet-50 pt-5 text-sm">
-                <div className="flex justify-between"><dt className="flex items-center gap-2 text-slate-500"><FileArchive size={16} /> File type</dt><dd className="font-semibold">{product.fileType}</dd></div>
-                <div className="flex justify-between"><dt className="flex items-center gap-2 text-slate-500"><HardDrive size={16} /> File size</dt><dd className="font-semibold">{product.fileSize}</dd></div>
-                <div className="flex justify-between"><dt className="flex items-center gap-2 text-slate-500"><Download size={16} /> Delivery</dt><dd className="font-semibold">Instant download</dd></div>
-                <div className="flex justify-between"><dt className="flex items-center gap-2 text-slate-500"><CalendarClock size={16} /> Last updated</dt><dd className="font-semibold">{formatDate(product.updatedAt || product.createdAt)}</dd></div>
+                <div className="flex justify-between">
+                  <dt className="flex items-center gap-2 text-slate-500">
+                    <FileArchive size={16} /> File type
+                  </dt>
+                  <dd className="font-semibold">{product.fileType}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="flex items-center gap-2 text-slate-500">
+                    <HardDrive size={16} /> File size
+                  </dt>
+                  <dd className="font-semibold">{product.fileSize}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="flex items-center gap-2 text-slate-500">
+                    <Download size={16} /> Delivery
+                  </dt>
+                  <dd className="font-semibold">Instant download</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="flex items-center gap-2 text-slate-500">
+                    <CalendarClock size={16} /> Last updated
+                  </dt>
+                  <dd className="font-semibold">
+                    {formatDate(product.updatedAt || product.createdAt)}
+                  </dd>
+                </div>
               </dl>
 
               {isOwnProduct ? (
                 <p className="mt-6 rounded-xl bg-violet-50 px-4 py-3 text-sm font-medium text-violet-800">
-                  This is your own product. Manage it from your Seller Dashboard.
+                  This is your own product. Manage it from your Seller
+                  Dashboard.
                 </p>
               ) : (
                 <>
-                  <button onClick={handleBuyNow} className="pm-btn pm-btn-amber mt-6 w-full !py-3.5 text-base">
+                  <button
+                    onClick={handleBuyNow}
+                    className="pm-btn pm-btn-amber mt-6 w-full !py-3.5 text-base"
+                  >
                     <Zap size={19} /> Buy Now
                   </button>
-                  <button onClick={handleAddToCart} className="pm-btn pm-btn-primary mt-3 w-full !py-3.5 text-base">
-                    <ShoppingCart size={19} /> {isInCart(product._id) ? "Already in Cart" : "Add to Cart"}
+                  <button
+                    onClick={handleAddToCart}
+                    className="pm-btn pm-btn-primary mt-3 w-full !py-3.5 text-base"
+                  >
+                    <ShoppingCart size={19} />{" "}
+                    {isInCart(product._id) ? "Already in Cart" : "Add to Cart"}
                   </button>
                 </>
               )}
 
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <button onClick={handleWishlist} className="pm-btn pm-btn-outline !py-2.5 text-sm">
+                <button
+                  onClick={handleWishlist}
+                  className="pm-btn pm-btn-outline !py-2.5 text-sm"
+                >
                   <Heart size={16} /> Wishlist
                 </button>
                 <button
@@ -276,9 +396,12 @@ export default function ProductDetailsPage() {
               </div>
 
               <p className="mt-5 flex items-start gap-2 text-sm text-slate-500">
-                <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-500" />
-                Secure Stripe checkout. Your download unlocks only after payment verification,
-                and stays in your dashboard.
+                <ShieldCheck
+                  size={18}
+                  className="mt-0.5 shrink-0 text-emerald-500"
+                />
+                Secure Stripe checkout. Your download unlocks only after payment
+                verification, and stays in your dashboard.
               </p>
             </div>
           </div>
@@ -289,7 +412,8 @@ export default function ProductDetailsPage() {
       <section className="mt-16 grid gap-8 lg:grid-cols-[1fr_380px]">
         <div>
           <h2 className="pm-heading text-2xl font-bold">
-            Customer Reviews <span className="text-slate-400">({reviews.length})</span>
+            Customer Reviews{" "}
+            <span className="text-slate-400">({reviews.length})</span>
           </h2>
           {reviews.length ? (
             <div className="mt-6 space-y-4">
@@ -297,7 +421,10 @@ export default function ProductDetailsPage() {
                 <article key={review._id} className="pm-card p-6">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <Avatar src={review.reviewerImage} name={review.reviewerName} />
+                      <Avatar
+                        src={review.reviewerImage}
+                        name={review.reviewerName}
+                      />
                       <div>
                         <p className="font-semibold">{review.reviewerName}</p>
                         <p className="text-sm text-slate-400">
@@ -307,29 +434,41 @@ export default function ProductDetailsPage() {
                     </div>
                     <Stars value={review.rating} size={15} />
                   </div>
-                  <p className="mt-4 leading-relaxed text-slate-600">{review.comment}</p>
+                  <p className="mt-4 leading-relaxed text-slate-600">
+                    {review.comment}
+                  </p>
                 </article>
               ))}
             </div>
           ) : (
             <div className="mt-6">
-              <EmptyState title="No reviews yet" message="Be the first verified buyer to review this product." />
+              <EmptyState
+                title="No reviews yet"
+                message="Be the first verified buyer to review this product."
+              />
             </div>
           )}
         </div>
 
         <div className="pm-card h-fit p-6">
-          <h3 className="pm-heading text-lg font-bold">{myReview ? "Update your review" : "Write a review"}</h3>
+          <h3 className="pm-heading text-lg font-bold">
+            {myReview ? "Update your review" : "Write a review"}
+          </h3>
           {!sessionUser ? (
             <p className="mt-3 text-sm leading-relaxed text-slate-500">
               Only verified purchasers can review.{" "}
-              <Link href={`/login?callback=/products/${product._id}`} className="font-semibold text-violet-700 hover:underline">
+              <Link
+                href={`/login?callback=/products/${product._id}`}
+                className="font-semibold text-violet-700 hover:underline"
+              >
                 Log in
               </Link>{" "}
               after buying this product.
             </p>
           ) : isOwnProduct ? (
-            <p className="mt-3 text-sm text-slate-500">Sellers cannot review their own products.</p>
+            <p className="mt-3 text-sm text-slate-500">
+              Sellers cannot review their own products.
+            </p>
           ) : (
             <form onSubmit={handleReviewSubmit} className="mt-4 space-y-4">
               <div>
@@ -343,32 +482,61 @@ export default function ProductDetailsPage() {
                       aria-label={`${value} stars`}
                       className="p-0.5"
                     >
-                      <Star size={28} className={value <= rating ? "fill-amber-400 text-amber-400" : "text-slate-300"} />
+                      <Star
+                        size={28}
+                        className={
+                          value <= rating
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-slate-300"
+                        }
+                      />
                     </button>
                   ))}
                 </div>
               </div>
               <div>
-                <label className="pm-label" htmlFor="review-comment">Your review</label>
+                <label className="pm-label" htmlFor="review-comment">
+                  Your review
+                </label>
                 <textarea
                   id="review-comment"
                   className="pm-input min-h-28"
-                  placeholder={myReview ? myReview.comment : "What did you like about this product?"}
+                  placeholder={
+                    myReview
+                      ? myReview.comment
+                      : "What did you like about this product?"
+                  }
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                 />
               </div>
-              <button type="submit" disabled={submittingReview} className="pm-btn pm-btn-primary w-full">
-                {submittingReview ? "Saving..." : myReview ? <><Pencil size={16} /> Update Review</> : "Submit Review"}
+              <button
+                type="submit"
+                disabled={submittingReview}
+                className="pm-btn pm-btn-primary w-full"
+              >
+                {submittingReview ? (
+                  "Saving..."
+                ) : myReview ? (
+                  <>
+                    <Pencil size={16} /> Update Review
+                  </>
+                ) : (
+                  "Submit Review"
+                )}
               </button>
               {myReview && (
-                <button type="button" onClick={handleDeleteReview} className="pm-btn pm-btn-outline w-full text-rose-600">
+                <button
+                  type="button"
+                  onClick={handleDeleteReview}
+                  className="pm-btn pm-btn-outline w-full text-rose-600"
+                >
                   <Trash2 size={16} /> Delete My Review
                 </button>
               )}
               <p className="text-xs leading-relaxed text-slate-400">
-                One review per purchased product. If you have not bought it yet, the server will
-                ask you to purchase first.
+                One review per purchased product. If you have not bought it yet,
+                the server will ask you to purchase first.
               </p>
             </form>
           )}
@@ -378,7 +546,11 @@ export default function ProductDetailsPage() {
       {/* Related */}
       {related.length > 0 && (
         <section className="mt-20">
-          <SectionHeading eyebrow="Keep exploring" title="Related Products" center={false} />
+          <SectionHeading
+            eyebrow="Keep exploring"
+            title="Related Products"
+            center={false}
+          />
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((item) => (
               <ProductCard key={item._id} product={item} />
