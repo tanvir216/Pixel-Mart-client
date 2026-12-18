@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { Mail, MapPin, Phone, Send, Clock } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Send, Clock } from "lucide-react";
 import { SectionHeading } from "@/components/ui";
 
 export default function ContactPage() {
@@ -36,8 +36,12 @@ export default function ContactPage() {
         <div className="space-y-4">
           {[
             { icon: MapPin, title: "Office", text: "Dhaka, Bangladesh" },
-            { icon: Mail, title: "Email", text: "support@pixelmart.example" },
-            { icon: Phone, title: "Phone", text: "+880 1XXX-XXXXXX" },
+            { icon: Mail, title: "Email", text: "support@pixelmart.shop" },
+            {
+              icon: MessageCircle,
+              title: "Response time",
+              text: "Within 24 hours",
+            },
             {
               icon: Clock,
               title: "Support hours",
