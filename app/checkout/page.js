@@ -16,6 +16,7 @@ export default function CheckoutPage() {
   const router = useRouter();
   const [paying, setPaying] = useState(false);
 
+  // Checkout is a protected page: guests are sent to login and come back here.
   useEffect(() => {
     if (!loading && !sessionUser) router.replace("/login?callback=/checkout");
   }, [loading, sessionUser, router]);
@@ -135,7 +136,7 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          <aside className="pm-card h-fit p-6 lg:sticky lg:top-24">
+          <aside className="pm-card h-fit p-6 lg:sticky lg:top-32">
             <h2 className="pm-heading text-xl font-bold">Order Summary</h2>
             <dl className="mt-5 space-y-3 text-[15px]">
               <div className="flex justify-between">
