@@ -1,13 +1,3 @@
-/**
- * PixelMart seed script.
- * Run from the client folder after filling .env.local:
- *   npm run seed
- *
- * Creates demo admin / seller / buyer accounts through Better Auth,
- * categories, approved + pending + rejected products, paid orders,
- * payments and verified reviews — so every dashboard chart and home
- * section shows real database data immediately. Safe to run twice.
- */
 import { MongoClient } from "mongodb";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
@@ -15,29 +5,52 @@ import { jwt } from "better-auth/plugins";
 
 const uri = process.env.MONGODB_URI;
 if (!uri) {
-  console.error("MONGODB_URI is missing. Fill .env.local first (see .env.example).");
+  console.error(
+    "MONGODB_URI is missing. Fill .env.local first (see .env.example).",
+  );
   process.exit(1);
 }
 
 const client = new MongoClient(uri);
 await client.connect();
 const db = client.db(process.env.DB_NAME || "pixelmart");
-const baseURL = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
+const baseURL = (
+  process.env.BETTER_AUTH_URL || "http://localhost:3000"
+).replace(/\/$/, "");
 
 const auth = betterAuth({
   appName: "PixelMart",
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
   database: mongodbAdapter(db),
-  emailAndPassword: { enabled: true, minPasswordLength: 6, requireEmailVerification: false },
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 6,
+    requireEmailVerification: false,
+  },
   user: {
     additionalFields: {
       role: { type: "string", defaultValue: "buyer", input: false },
       status: { type: "string", defaultValue: "active", input: false },
-      phone: { type: "string", required: false, defaultValue: "", input: false },
+      phone: {
+        type: "string",
+        required: false,
+        defaultValue: "",
+        input: false,
+      },
       bio: { type: "string", required: false, defaultValue: "", input: false },
-      storeName: { type: "string", required: false, defaultValue: "", input: false },
-      storeDescription: { type: "string", required: false, defaultValue: "", input: false },
+      storeName: {
+        type: "string",
+        required: false,
+        defaultValue: "",
+        input: false,
+      },
+      storeDescription: {
+        type: "string",
+        required: false,
+        defaultValue: "",
+        input: false,
+      },
     },
   },
   plugins: [jwt({ jwt: { issuer: baseURL, audience: baseURL } })],
@@ -51,11 +64,22 @@ const payments = db.collection("payments");
 const reviews = db.collection("reviews");
 const sellerApplications = db.collection("sellerApplications");
 
-const img = (seed, w = 900, h = 620) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
+const img = (seed, w = 900, h = 620) =>
+  `https://picsum.photos/seed/${seed}/${w}/${h}`;
 const avatar = (seed) => `https://i.pravatar.cc/200?img=${seed}`;
-const SAMPLE_FILE = "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
+const SAMPLE_FILE =
+  "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
 
-async function ensureUser({ name, email, password, image, role, storeName = "", storeDescription = "", bio = "" }) {
+async function ensureUser({
+  name,
+  email,
+  password,
+  image,
+  role,
+  storeName = "",
+  storeDescription = "",
+  bio = "",
+}) {
   let user = await users.findOne({ email });
   if (!user) {
     const result = await auth.api.signUpEmail({
@@ -82,7 +106,7 @@ async function ensureUser({ name, email, password, image, role, storeName = "", 
         image,
         updatedAt: new Date(),
       },
-    }
+    },
   );
   const fresh = await users.findOne({ email });
   return { ...fresh, id: String(fresh._id) };
@@ -103,7 +127,8 @@ const seller1 = await ensureUser({
   image: avatar(47),
   role: "seller",
   storeName: "Nova UI Studio",
-  storeDescription: "Premium dashboard templates and Figma UI kits for modern web apps.",
+  storeDescription:
+    "Premium dashboard templates and Figma UI kits for modern web apps.",
   bio: "Product designer crafting clean, developer-friendly interfaces.",
 });
 const seller2 = await ensureUser({
@@ -113,7 +138,8 @@ const seller2 = await ensureUser({
   image: avatar(13),
   role: "seller",
   storeName: "CodeCraft",
-  storeDescription: "Production-ready source code packages: Next.js, Node.js and full-stack starters.",
+  storeDescription:
+    "Production-ready source code packages: Next.js, Node.js and full-stack starters.",
   bio: "Full-stack developer shipping practical starter kits.",
 });
 const seller3 = await ensureUser({
@@ -123,7 +149,8 @@ const seller3 = await ensureUser({
   image: avatar(44),
   role: "seller",
   storeName: "Pixel Press",
-  storeDescription: "E-books, presentation templates and illustration packs for creators and teams.",
+  storeDescription:
+    "E-books, presentation templates and illustration packs for creators and teams.",
   bio: "Writer and illustrator helping creators publish faster.",
 });
 const buyer = await ensureUser({
@@ -177,7 +204,7 @@ for (const seller of [seller1, seller2, seller3]) {
       },
       $setOnInsert: { createdAt: new Date() },
     },
-    { upsert: true }
+    { upsert: true },
   );
 }
 await sellerApplications.updateOne(
@@ -199,24 +226,48 @@ await sellerApplications.updateOne(
     },
     $setOnInsert: { createdAt: new Date() },
   },
-  { upsert: true }
+  { upsert: true },
 );
 
 const CATEGORIES = [
-  ["Website Templates", "Responsive HTML, React and Next.js website templates."],
+  [
+    "Website Templates",
+    "Responsive HTML, React and Next.js website templates.",
+  ],
   ["UI Kits", "Figma and design-system UI kits for web and mobile apps."],
-  ["Source Code", "Full-stack starter kits and production source-code packages."],
+  [
+    "Source Code",
+    "Full-stack starter kits and production source-code packages.",
+  ],
   ["Graphics & Icons", "Icon packs, social media graphics and design assets."],
-  ["Illustrations", "Hand-crafted illustration packs for products and marketing."],
+  [
+    "Illustrations",
+    "Hand-crafted illustration packs for products and marketing.",
+  ],
   ["E-Books", "Practical e-books for developers, designers and creators."],
-  ["Presentation Templates", "Pitch decks and presentation templates that win rooms."],
+  [
+    "Presentation Templates",
+    "Pitch decks and presentation templates that win rooms.",
+  ],
 ];
 for (const [name, description] of CATEGORIES) {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
   await categories.updateOne(
     { slug },
-    { $set: { name, slug, description, image: img(slug, 600, 400), isActive: true }, $setOnInsert: { createdAt: new Date() } },
-    { upsert: true }
+    {
+      $set: {
+        name,
+        slug,
+        description,
+        image: img(slug, 600, 400),
+        isActive: true,
+      },
+      $setOnInsert: { createdAt: new Date() },
+    },
+    { upsert: true },
   );
 }
 console.log(`Categories ready: ${CATEGORIES.length}`);
@@ -226,31 +277,286 @@ const daysAgo = (days) => new Date(now - days * 24 * 60 * 60 * 1000);
 
 const PRODUCT_SEED = [
   // seller, name, category, price, discount, fileType, size, tags, status, sales, ageDays
-  [seller1, "NovaAdmin — React Dashboard Template", "Website Templates", 59, 39, "ZIP", "48 MB", ["react", "dashboard", "admin", "tailwind"], "approved", 142, 150],
-  [seller1, "FinDash Figma UI Kit for Finance Apps", "UI Kits", 45, 29, "FIG", "126 MB", ["figma", "fintech", "dashboard", "ui kit"], "approved", 118, 140],
-  [seller1, "Shopfront — E-commerce Website Template", "Website Templates", 69, 49, "ZIP", "72 MB", ["ecommerce", "shop", "nextjs", "store"], "approved", 96, 120],
-  [seller1, "Mobile Banking App UI Kit", "UI Kits", 39, 0, "FIG", "98 MB", ["mobile", "banking", "figma", "app"], "approved", 74, 95],
-  [seller1, "Portfolio X — Photographer Portfolio Template", "Website Templates", 35, 24, "ZIP", "31 MB", ["portfolio", "photography", "gallery"], "approved", 63, 80],
-  [seller1, "HealthTrack Dashboard UI Kit", "UI Kits", 42, 32, "FIG", "110 MB", ["health", "dashboard", "figma"], "pending", 0, 3],
-  [seller2, "MERN Commerce — Full-Stack Source Code", "Source Code", 99, 69, "ZIP", "18 MB", ["mern", "ecommerce", "mongodb", "express", "react"], "approved", 131, 145],
-  [seller2, "NextAuth Pro — Next.js SaaS Starter", "Source Code", 79, 59, "ZIP", "12 MB", ["nextjs", "saas", "auth", "stripe"], "approved", 108, 130],
-  [seller2, "API Forge — Express + MongoDB Boilerplate", "Source Code", 49, 0, "ZIP", "6 MB", ["express", "mongodb", "api", "backend"], "approved", 87, 110],
-  [seller2, "ChatWave — Realtime Chat Source Code", "Source Code", 65, 45, "ZIP", "15 MB", ["chat", "socket", "realtime", "react"], "approved", 58, 70],
-  [seller2, "EduLearn LMS Starter Kit", "Source Code", 89, 64, "ZIP", "22 MB", ["lms", "education", "nextjs", "courses"], "approved", 47, 45],
-  [seller2, "Old Landing Page Pack (2021)", "Website Templates", 19, 0, "ZIP", "9 MB", ["landing", "html"], "rejected", 0, 20],
-  [seller3, "React in Practice — Developer E-Book", "E-Books", 24, 16, "PDF", "14 MB", ["react", "ebook", "javascript", "learning"], "approved", 156, 135],
-  [seller3, "Startup Pitch Deck Template Pack", "Presentation Templates", 34, 22, "PPTX", "56 MB", ["pitch deck", "startup", "presentation", "slides"], "approved", 92, 105],
-  [seller3, "Social Spark — 300 Social Media Graphics", "Graphics & Icons", 27, 18, "PSD", "210 MB", ["social media", "graphics", "instagram", "marketing"], "approved", 84, 90],
-  [seller3, "Doodleverse Illustration Pack", "Illustrations", 31, 0, "SVG", "38 MB", ["illustrations", "svg", "doodle", "web"], "approved", 66, 75],
-  [seller3, "IconForge — 2,400 Line Icons", "Graphics & Icons", 22, 15, "SVG", "11 MB", ["icons", "svg", "line icons", "ui"], "approved", 121, 125],
-  [seller3, "Design Systems Handbook E-Book", "E-Books", 29, 19, "PDF", "19 MB", ["design system", "ebook", "ui", "ux"], "approved", 71, 60],
-  [seller3, "Agency Proposal Presentation Kit", "Presentation Templates", 38, 0, "PPTX", "64 MB", ["agency", "proposal", "presentation"], "pending", 0, 2],
-  [seller1, "Restaurant Website Template — Saffron", "Website Templates", 44, 33, "ZIP", "41 MB", ["restaurant", "food", "website"], "approved", 39, 25],
+  [
+    seller1,
+    "NovaAdmin — React Dashboard Template",
+    "Website Templates",
+    59,
+    39,
+    "ZIP",
+    "48 MB",
+    ["react", "dashboard", "admin", "tailwind"],
+    "approved",
+    142,
+    150,
+  ],
+  [
+    seller1,
+    "FinDash Figma UI Kit for Finance Apps",
+    "UI Kits",
+    45,
+    29,
+    "FIG",
+    "126 MB",
+    ["figma", "fintech", "dashboard", "ui kit"],
+    "approved",
+    118,
+    140,
+  ],
+  [
+    seller1,
+    "Shopfront — E-commerce Website Template",
+    "Website Templates",
+    69,
+    49,
+    "ZIP",
+    "72 MB",
+    ["ecommerce", "shop", "nextjs", "store"],
+    "approved",
+    96,
+    120,
+  ],
+  [
+    seller1,
+    "Mobile Banking App UI Kit",
+    "UI Kits",
+    39,
+    0,
+    "FIG",
+    "98 MB",
+    ["mobile", "banking", "figma", "app"],
+    "approved",
+    74,
+    95,
+  ],
+  [
+    seller1,
+    "Portfolio X — Photographer Portfolio Template",
+    "Website Templates",
+    35,
+    24,
+    "ZIP",
+    "31 MB",
+    ["portfolio", "photography", "gallery"],
+    "approved",
+    63,
+    80,
+  ],
+  [
+    seller1,
+    "HealthTrack Dashboard UI Kit",
+    "UI Kits",
+    42,
+    32,
+    "FIG",
+    "110 MB",
+    ["health", "dashboard", "figma"],
+    "pending",
+    0,
+    3,
+  ],
+  [
+    seller2,
+    "MERN Commerce — Full-Stack Source Code",
+    "Source Code",
+    99,
+    69,
+    "ZIP",
+    "18 MB",
+    ["mern", "ecommerce", "mongodb", "express", "react"],
+    "approved",
+    131,
+    145,
+  ],
+  [
+    seller2,
+    "NextAuth Pro — Next.js SaaS Starter",
+    "Source Code",
+    79,
+    59,
+    "ZIP",
+    "12 MB",
+    ["nextjs", "saas", "auth", "stripe"],
+    "approved",
+    108,
+    130,
+  ],
+  [
+    seller2,
+    "API Forge — Express + MongoDB Boilerplate",
+    "Source Code",
+    49,
+    0,
+    "ZIP",
+    "6 MB",
+    ["express", "mongodb", "api", "backend"],
+    "approved",
+    87,
+    110,
+  ],
+  [
+    seller2,
+    "ChatWave — Realtime Chat Source Code",
+    "Source Code",
+    65,
+    45,
+    "ZIP",
+    "15 MB",
+    ["chat", "socket", "realtime", "react"],
+    "approved",
+    58,
+    70,
+  ],
+  [
+    seller2,
+    "EduLearn LMS Starter Kit",
+    "Source Code",
+    89,
+    64,
+    "ZIP",
+    "22 MB",
+    ["lms", "education", "nextjs", "courses"],
+    "approved",
+    47,
+    45,
+  ],
+  [
+    seller2,
+    "Old Landing Page Pack (2021)",
+    "Website Templates",
+    19,
+    0,
+    "ZIP",
+    "9 MB",
+    ["landing", "html"],
+    "rejected",
+    0,
+    20,
+  ],
+  [
+    seller3,
+    "React in Practice — Developer E-Book",
+    "E-Books",
+    24,
+    16,
+    "PDF",
+    "14 MB",
+    ["react", "ebook", "javascript", "learning"],
+    "approved",
+    156,
+    135,
+  ],
+  [
+    seller3,
+    "Startup Pitch Deck Template Pack",
+    "Presentation Templates",
+    34,
+    22,
+    "PPTX",
+    "56 MB",
+    ["pitch deck", "startup", "presentation", "slides"],
+    "approved",
+    92,
+    105,
+  ],
+  [
+    seller3,
+    "Social Spark — 300 Social Media Graphics",
+    "Graphics & Icons",
+    27,
+    18,
+    "PSD",
+    "210 MB",
+    ["social media", "graphics", "instagram", "marketing"],
+    "approved",
+    84,
+    90,
+  ],
+  [
+    seller3,
+    "Doodleverse Illustration Pack",
+    "Illustrations",
+    31,
+    0,
+    "SVG",
+    "38 MB",
+    ["illustrations", "svg", "doodle", "web"],
+    "approved",
+    66,
+    75,
+  ],
+  [
+    seller3,
+    "IconForge — 2,400 Line Icons",
+    "Graphics & Icons",
+    22,
+    15,
+    "SVG",
+    "11 MB",
+    ["icons", "svg", "line icons", "ui"],
+    "approved",
+    121,
+    125,
+  ],
+  [
+    seller3,
+    "Design Systems Handbook E-Book",
+    "E-Books",
+    29,
+    19,
+    "PDF",
+    "19 MB",
+    ["design system", "ebook", "ui", "ux"],
+    "approved",
+    71,
+    60,
+  ],
+  [
+    seller3,
+    "Agency Proposal Presentation Kit",
+    "Presentation Templates",
+    38,
+    0,
+    "PPTX",
+    "64 MB",
+    ["agency", "proposal", "presentation"],
+    "pending",
+    0,
+    2,
+  ],
+  [
+    seller1,
+    "Restaurant Website Template — Saffron",
+    "Website Templates",
+    44,
+    33,
+    "ZIP",
+    "41 MB",
+    ["restaurant", "food", "website"],
+    "approved",
+    39,
+    25,
+  ],
 ];
 
 const seededProducts = [];
-for (const [seller, name, category, price, discountPrice, fileType, fileSize, tags, status, totalSales, ageDays] of PRODUCT_SEED) {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+for (const [
+  seller,
+  name,
+  category,
+  price,
+  discountPrice,
+  fileType,
+  fileSize,
+  tags,
+  status,
+  totalSales,
+  ageDays,
+] of PRODUCT_SEED) {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
   const doc = {
     name,
     slug,
@@ -285,7 +591,7 @@ for (const [seller, name, category, price, discountPrice, fileType, fileSize, ta
   await products.updateOne(
     { slug, sellerId: seller.id },
     { $set: doc, $setOnInsert: { createdAt: daysAgo(ageDays) } },
-    { upsert: true }
+    { upsert: true },
   );
   const saved = await products.findOne({ slug, sellerId: seller.id });
   seededProducts.push({ ...saved, _id: String(saved._id) });
@@ -293,7 +599,8 @@ for (const [seller, name, category, price, discountPrice, fileType, fileSize, ta
 console.log(`Products ready: ${seededProducts.length}`);
 
 const approved = seededProducts.filter((p) => p.status === "approved");
-const effective = (p) => (p.discountPrice > 0 && p.discountPrice < p.price ? p.discountPrice : p.price);
+const effective = (p) =>
+  p.discountPrice > 0 && p.discountPrice < p.price ? p.discountPrice : p.price;
 
 // Deterministic paid orders across the last 6 months for charts and reviews.
 const buyers = [buyer, buyer2, buyer3];
@@ -304,7 +611,10 @@ for (let i = 0; i < 26; i++) {
   const orderBuyer = buyers[i % buyers.length];
   const product = approved[(i * 5 + 2) % approved.length];
   const second = i % 4 === 0 ? approved[(i * 3 + 7) % approved.length] : null;
-  const items = [product, ...(second && second._id !== product._id ? [second] : [])].map((p) => ({
+  const items = [
+    product,
+    ...(second && second._id !== product._id ? [second] : []),
+  ].map((p) => ({
     productId: p._id,
     name: p.name,
     thumbnail: p.thumbnail,
@@ -339,7 +649,14 @@ for (let i = 0; i < 26; i++) {
       stripeSessionId: `cs_seed_${String(i + 1).padStart(4, "0")}`,
       downloads:
         i % 3 === 0
-          ? [{ productId: items[0].productId, productName: items[0].name, count: 2, lastAccessedAt: daysAgo(i % 10) }]
+          ? [
+              {
+                productId: items[0].productId,
+                productName: items[0].name,
+                count: 2,
+                lastAccessedAt: daysAgo(i % 10),
+              },
+            ]
           : [],
       paidAt: createdAt,
       createdAt,
@@ -365,29 +682,58 @@ for (let i = 0; i < 26; i++) {
         amount: total,
         currency: "USD",
         status: "paid",
-        validation: { paymentStatus: "paid", customerEmail: orderBuyer.email, mode: "payment" },
+        validation: {
+          paymentStatus: "paid",
+          customerEmail: orderBuyer.email,
+          mode: "payment",
+        },
         validatedAt: createdAt,
       },
       $setOnInsert: { createdAt },
     },
-    { upsert: true }
+    { upsert: true },
   );
 
-  if (!purchasedBy.has(orderBuyer.id)) purchasedBy.set(orderBuyer.id, new Set());
+  if (!purchasedBy.has(orderBuyer.id))
+    purchasedBy.set(orderBuyer.id, new Set());
   items.forEach((item) => purchasedBy.get(orderBuyer.id).add(item.productId));
 }
 console.log(`Paid orders ready (new: ${orderCount})`);
 
 // Verified reviews: only for products each buyer actually purchased above.
 const REVIEW_TEXTS = [
-  [5, "Exactly as described. Setup took less than an hour and the documentation is genuinely helpful."],
-  [5, "Clean structure, easy to customise, and the design quality is well above similar products at this price."],
-  [4, "Very good value. I would love a few more colour variants, but everything works perfectly."],
-  [5, "Used it in a client project — saved me at least two weeks of work. Highly recommended."],
-  [4, "Solid quality and fast download. The seller replied to my question within a day."],
-  [5, "Beautifully organised files. This is how digital products should be packaged."],
-  [5, "Bought it for a startup MVP and it covered everything we needed out of the box."],
-  [4, "Great product overall. Minor tweaks needed for my use case, but the code is easy to follow."],
+  [
+    5,
+    "Exactly as described. Setup took less than an hour and the documentation is genuinely helpful.",
+  ],
+  [
+    5,
+    "Clean structure, easy to customise, and the design quality is well above similar products at this price.",
+  ],
+  [
+    4,
+    "Very good value. I would love a few more colour variants, but everything works perfectly.",
+  ],
+  [
+    5,
+    "Used it in a client project — saved me at least two weeks of work. Highly recommended.",
+  ],
+  [
+    4,
+    "Solid quality and fast download. The seller replied to my question within a day.",
+  ],
+  [
+    5,
+    "Beautifully organised files. This is how digital products should be packaged.",
+  ],
+  [
+    5,
+    "Bought it for a startup MVP and it covered everything we needed out of the box.",
+  ],
+  [
+    4,
+    "Great product overall. Minor tweaks needed for my use case, but the code is easy to follow.",
+  ],
 ];
 let reviewIndex = 0;
 for (const orderBuyer of buyers) {
@@ -415,7 +761,7 @@ for (const orderBuyer of buyers) {
         },
         $setOnInsert: { createdAt: daysAgo(12 + reviewIndex * 3) },
       },
-      { upsert: true }
+      { upsert: true },
     );
   }
 }
@@ -429,16 +775,20 @@ for (const product of seededProducts) {
     ])
     .toArray();
   // Give unreviewed approved products a believable baseline from their sales history.
-  const baseline = product.status === "approved" && !agg
-    ? { ratingAvg: 4.4 + ((product.totalSales % 5) * 0.1), ratingCount: Math.max(3, Math.round(product.totalSales / 9)) }
-    : null;
+  const baseline =
+    product.status === "approved" && !agg
+      ? {
+          ratingAvg: 4.4 + (product.totalSales % 5) * 0.1,
+          ratingCount: Math.max(3, Math.round(product.totalSales / 9)),
+        }
+      : null;
   await products.updateOne(
     { slug: product.slug, sellerId: product.sellerId },
     {
       $set: agg
         ? { ratingAvg: Math.round(agg.avg * 10) / 10, ratingCount: agg.count }
         : baseline || { ratingAvg: 0, ratingCount: 0 },
-    }
+    },
   );
 }
 

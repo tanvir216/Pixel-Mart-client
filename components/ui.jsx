@@ -15,6 +15,7 @@ export function Logo({ light = false, size = "text-2xl" }) {
   const pathname = usePathname();
 
   function handleClick() {
+    // Already on the home page: smoothly scroll back to the top.
     if (pathname === "/") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -25,15 +26,27 @@ export function Logo({ light = false, size = "text-2xl" }) {
       href="/"
       onClick={handleClick}
       aria-label="PixelMart home"
-      className="flex shrink-0 cursor-pointer items-center gap-2"
+      className="group flex shrink-0 cursor-pointer items-center gap-2.5"
     >
-      <span className="grid h-10 w-10 place-items-center rounded-xl pm-gradient text-white font-black text-lg shadow-lg shadow-violet-300">
-        P
+      <span className="pm-gradient relative grid h-11 w-11 place-items-center overflow-hidden rounded-2xl text-white shadow-lg shadow-violet-400/40 ring-1 ring-white/30 transition duration-300 group-hover:-rotate-6 group-hover:scale-105">
+        <span className="pointer-events-none absolute -right-2 -top-2 h-6 w-6 rounded-full bg-white/25 blur-[6px]" />
+        {/* Pixel blocks forming a "P" */}
+        <span
+          className="relative grid grid-cols-3 gap-[2.5px]"
+          aria-hidden="true"
+        >
+          {[1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0].map((on, i) => (
+            <span
+              key={i}
+              className={`h-[5px] w-[5px] rounded-[1.5px] ${on ? "bg-white" : "bg-transparent"}`}
+            />
+          ))}
+        </span>
       </span>
       <span
-        className={`pm-heading font-extrabold ${size} ${light ? "text-white" : "text-[#17122b]"}`}
+        className={`pm-heading font-extrabold tracking-tight ${size} ${light ? "text-white" : "text-[#17122b]"}`}
       >
-        Pixel<span className="text-violet-600">Mart</span>
+        Pixel<span className="pm-gradient-text">Mart</span>
       </span>
     </Link>
   );
@@ -41,23 +54,28 @@ export function Logo({ light = false, size = "text-2xl" }) {
 
 export function SectionHeading({ eyebrow, title, subtitle, center = true }) {
   return (
-    <div className={`mb-10 ${center ? "text-center" : ""}`}>
+    <MotionSection className={`mb-12 ${center ? "text-center" : ""}`}>
       {eyebrow && (
-        <span className="pm-badge bg-violet-100 text-violet-700 mb-3">
+        <span className="pm-badge mb-4 border border-violet-200/80 bg-white/80 text-violet-700 shadow-sm shadow-violet-100 backdrop-blur">
+          <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500" />
           {eyebrow}
         </span>
       )}
-      <h2 className="pm-heading text-3xl sm:text-4xl font-extrabold">
+      <h2 className="pm-heading text-3xl font-extrabold leading-tight sm:text-[2.6rem]">
         {title}
       </h2>
+      <span
+        aria-hidden="true"
+        className={`mt-4 block h-1.5 w-20 rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-amber-400 ${center ? "mx-auto" : ""}`}
+      />
       {subtitle && (
         <p
-          className={`mt-3 text-slate-500 max-w-2xl ${center ? "mx-auto" : ""}`}
+          className={`mt-4 max-w-2xl leading-relaxed text-slate-500 ${center ? "mx-auto" : ""}`}
         >
           {subtitle}
         </p>
       )}
-    </div>
+    </MotionSection>
   );
 }
 
@@ -132,9 +150,10 @@ export function RoleBadge({ role }) {
 
 export function EmptyState({ title = "Nothing here yet", message, action }) {
   return (
-    <div className="pm-card flex flex-col items-center px-6 py-14 text-center">
-      <span className="grid h-16 w-16 place-items-center rounded-full bg-violet-100 text-violet-600 mb-4">
-        <PackageSearch size={30} />
+    <div className="pm-card relative flex flex-col items-center overflow-hidden px-6 py-14 text-center">
+      <span className="pointer-events-none absolute -top-16 left-1/2 h-40 w-72 -translate-x-1/2 rounded-full bg-violet-300/25 blur-3xl" />
+      <span className="pm-gradient relative mb-5 grid h-[4.5rem] w-[4.5rem] place-items-center rounded-[1.4rem] text-white shadow-xl shadow-violet-300/50">
+        <PackageSearch size={32} />
       </span>
       <h3 className="pm-heading text-xl font-bold">{title}</h3>
       {message && <p className="mt-2 max-w-md text-slate-500">{message}</p>}
@@ -219,14 +238,14 @@ export function Modal({ open, title, onClose, children, wide = false }) {
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/50 p-3"
+      className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-[#17122b]/60 p-3 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.2 }}
-        className={`w-full ${wide ? "max-w-3xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto pm-scrollbar rounded-2xl bg-white p-6 shadow-2xl`}
+        className={`w-full ${wide ? "max-w-3xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto pm-scrollbar rounded-[1.6rem] border border-violet-100 bg-white p-6 shadow-2xl shadow-violet-950/30`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
@@ -247,20 +266,24 @@ export function Modal({ open, title, onClose, children, wide = false }) {
 
 export function StatCard({ icon: Icon, label, value, hint, tone = "violet" }) {
   const tones = {
-    violet: "bg-violet-100 text-violet-700",
-    amber: "bg-amber-100 text-amber-700",
-    emerald: "bg-emerald-100 text-emerald-700",
-    sky: "bg-sky-100 text-sky-700",
-    rose: "bg-rose-100 text-rose-700",
+    violet: "from-violet-600 to-fuchsia-500 shadow-violet-300/60",
+    amber: "from-amber-500 to-orange-500 shadow-orange-300/60",
+    emerald: "from-emerald-500 to-teal-500 shadow-emerald-300/60",
+    sky: "from-sky-500 to-blue-600 shadow-sky-300/60",
+    rose: "from-rose-500 to-pink-600 shadow-rose-300/60",
   };
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      className="pm-card p-5 flex items-start gap-4"
+      className="pm-card pm-card-hover relative flex items-start gap-4 overflow-hidden p-5"
     >
       <span
-        className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tones[tone]}`}
+        aria-hidden="true"
+        className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${tones[tone]}`}
+      />
+      <span
+        className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${tones[tone]}`}
       >
         <Icon size={24} />
       </span>
@@ -280,13 +303,13 @@ export function Avatar({ src, name, size = "h-10 w-10" }) {
       <img
         src={src}
         alt={name || "User"}
-        className={`${size} rounded-full object-cover border border-violet-100`}
+        className={`${size} rounded-full object-cover ring-2 ring-violet-200 ring-offset-2 ring-offset-white`}
       />
     );
   }
   return (
     <span
-      className={`${size} grid place-items-center rounded-full pm-gradient text-white font-bold`}
+      className={`${size} pm-gradient grid place-items-center rounded-full font-bold text-white shadow-md shadow-violet-300/50 ring-2 ring-violet-200 ring-offset-2 ring-offset-white`}
     >
       {(name || "P").trim().charAt(0).toUpperCase()}
     </span>

@@ -30,14 +30,14 @@ Next.js (App Router) · React · Tailwind CSS · DaisyUI · Better Auth + MongoD
 
 Copy `.env.example` to `.env.local` and fill in:
 
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_API_URL` | Express server URL (e.g. `http://localhost:5000`) |
-| `BETTER_AUTH_SECRET` | Long random secret for Better Auth |
-| `BETTER_AUTH_URL` / `NEXT_PUBLIC_BETTER_AUTH_URL` | This client's URL |
-| `MONGODB_URI` / `DB_NAME` | Same MongoDB database the server uses |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional Google social login |
-| `NEXT_PUBLIC_IMGBB_API_KEY` | Optional imgbb image uploads |
+| Variable                                          | Purpose                                           |
+| ------------------------------------------------- | ------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`                             | Express server URL (e.g. `http://localhost:5000`) |
+| `BETTER_AUTH_SECRET`                              | Long random secret for Better Auth                |
+| `BETTER_AUTH_URL` / `NEXT_PUBLIC_BETTER_AUTH_URL` | This client's URL                                 |
+| `MONGODB_URI` / `DB_NAME`                         | Same MongoDB database the server uses             |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`       | Optional Google social login                      |
+| `NEXT_PUBLIC_IMGBB_API_KEY`                       | Optional imgbb image uploads                      |
 
 ## Run Locally
 
