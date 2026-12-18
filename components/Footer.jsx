@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Mail, MapPin } from "lucide-react";
 import { Logo } from "./ui";
 
 function FacebookIcon({ size = 18 }) {
@@ -95,15 +95,33 @@ export default function Footer() {
           </p>
           <div className="mt-5 flex gap-2">
             {[
-              { icon: <FacebookIcon />, label: "Facebook" },
-              { icon: <XIcon />, label: "X" },
-              { icon: <InstagramIcon />, label: "Instagram" },
-              { icon: <LinkedinIcon />, label: "LinkedIn" },
-              { icon: <YoutubeIcon />, label: "YouTube" },
+              {
+                icon: <FacebookIcon />,
+                label: "Facebook",
+                href: "https://www.facebook.com/",
+              },
+              { icon: <XIcon />, label: "X", href: "https://x.com/" },
+              {
+                icon: <InstagramIcon />,
+                label: "Instagram",
+                href: "https://www.instagram.com/",
+              },
+              {
+                icon: <LinkedinIcon />,
+                label: "LinkedIn",
+                href: "https://www.linkedin.com/in/md-tanvir-ahammed-mizan-4aa302431",
+              },
+              {
+                icon: <YoutubeIcon />,
+                label: "YouTube",
+                href: "https://www.youtube.com/",
+              },
             ].map((social) => (
               <a
                 key={social.label}
-                href="#"
+                href={social.href}
+                target="_blank"
+                rel="noreferrer"
                 aria-label={social.label}
                 className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/8 transition duration-300 hover:-translate-y-1 hover:border-transparent hover:bg-gradient-to-br hover:from-violet-600 hover:to-fuchsia-500 hover:text-white hover:shadow-lg hover:shadow-violet-500/40"
               >
@@ -220,11 +238,11 @@ export default function Footer() {
             </li>
             <li className="flex gap-2.5">
               <Mail size={18} className="shrink-0 text-violet-400" />{" "}
-              support@pixelmart.example
+              support@pixelmart.shop
             </li>
             <li className="flex gap-2.5">
-              <Phone size={18} className="shrink-0 text-violet-400" /> +880
-              1700-000000
+              <Clock size={18} className="shrink-0 text-violet-400" /> Sat –
+              Thu, 9 AM – 9 PM (BST)
             </li>
           </ul>
           <p className="mt-4 text-sm text-slate-400">
