@@ -16,7 +16,10 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const rawCallback = searchParams.get("callback") || "";
   // Only allow in-site paths (prevents open redirects).
-  const callback = rawCallback.startsWith("/") && !rawCallback.startsWith("//") ? rawCallback : "";
+  const callback =
+    rawCallback.startsWith("/") && !rawCallback.startsWith("//")
+      ? rawCallback
+      : "";
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -33,7 +36,10 @@ function LoginContent() {
         email: form.email.trim(),
         password: form.password,
       });
-      if (error) throw new Error(error.message || "Login failed. Check your email and password.");
+      if (error)
+        throw new Error(
+          error.message || "Login failed. Check your email and password.",
+        );
       clearTokenCache();
 
       // Verify the account with the server (role + blocked status).
@@ -48,7 +54,9 @@ function LoginContent() {
         }
       }
       toast.success("Welcome back to PixelMart!");
-      router.push(callback || (me ? dashboardPathForRole(me.data.role) : "/dashboard"));
+      router.push(
+        callback || (me ? dashboardPathForRole(me.data.role) : "/dashboard"),
+      );
       router.refresh();
     } catch (err) {
       toast.error(err.message);
@@ -64,7 +72,8 @@ function LoginContent() {
         provider: "google",
         callbackURL: callback || "/dashboard",
       });
-      if (error) throw new Error(error.message || "Google login is not configured yet.");
+      if (error)
+        throw new Error(error.message || "Google login is not configured yet.");
     } catch (err) {
       toast.error(err.message);
       setLoading(false);
@@ -78,7 +87,10 @@ function LoginContent() {
       footer={
         <>
           New to PixelMart?{" "}
-          <Link href={`/register${callback ? `?callback=${encodeURIComponent(callback)}` : ""}`} className="font-semibold text-violet-700 hover:underline">
+          <Link
+            href={`/register${callback ? `?callback=${encodeURIComponent(callback)}` : ""}`}
+            className="font-semibold text-violet-700 hover:underline"
+          >
             Create an account
           </Link>
         </>
@@ -86,7 +98,9 @@ function LoginContent() {
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label className="pm-label" htmlFor="email">Email address</label>
+          <label className="pm-label" htmlFor="email">
+            Email address
+          </label>
           <input
             id="email"
             type="email"
@@ -98,7 +112,9 @@ function LoginContent() {
           />
         </div>
         <div>
-          <label className="pm-label" htmlFor="password">Password</label>
+          <label className="pm-label" htmlFor="password">
+            Password
+          </label>
           <div className="relative">
             <input
               id="password"
@@ -119,18 +135,16 @@ function LoginContent() {
             </button>
           </div>
         </div>
-        <button type="submit" disabled={loading} className="pm-btn pm-btn-primary w-full !py-3.5 text-base">
+        <button
+          type="submit"
+          disabled={loading}
+          className="pm-btn pm-btn-primary w-full !py-3.5 text-base"
+        >
           <LogIn size={19} /> {loading ? "Logging in..." : "Login"}
         </button>
       </form>
       <AuthDivider />
       <GoogleButton onClick={handleGoogle} loading={loading} />
-      <div className="mt-6 rounded-xl bg-violet-50 p-4 text-sm leading-relaxed text-violet-900">
-        <p className="font-semibold">Demo accounts (after running the seed)</p>
-        <p className="mt-1">Admin: admin@pixelmart.test / Admin123</p>
-        <p>Seller: seller@pixelmart.test / Seller123</p>
-        <p>Buyer: buyer@pixelmart.test / Buyer123</p>
-      </div>
     </AuthShell>
   );
 }
