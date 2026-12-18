@@ -6,7 +6,12 @@ import { SlidersHorizontal, RotateCcw, Search } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { FILE_TYPES } from "@/lib/utils";
 import ProductCard from "@/components/ProductCard";
-import { EmptyState, Pagination, ProductSkeletonGrid, Stars } from "@/components/ui";
+import {
+  EmptyState,
+  Pagination,
+  ProductSkeletonGrid,
+  Stars,
+} from "@/components/ui";
 
 function ExploreContent() {
   const searchParams = useSearchParams();
@@ -52,7 +57,9 @@ function ExploreContent() {
       params.set("page", page);
       params.set("limit", 12);
       try {
-        const res = await apiFetch(`/api/products?${params.toString()}`, { auth: false });
+        const res = await apiFetch(`/api/products?${params.toString()}`, {
+          auth: false,
+        });
         if (!cancelled) {
           setProducts(res.data);
           setMeta(res.meta);
@@ -74,17 +81,21 @@ function ExploreContent() {
     (updates) => {
       const params = new URLSearchParams(searchParams.toString());
       for (const [key, value] of Object.entries(updates)) {
-        if (value === "" || value === "all" || value === null) params.delete(key);
+        if (value === "" || value === "all" || value === null)
+          params.delete(key);
         else params.set(key, value);
       }
       if (!("page" in updates)) params.delete("page");
-      router.replace(`/explore${params.toString() ? `?${params.toString()}` : ""}`, { scroll: false });
+      router.replace(
+        `/explore${params.toString() ? `?${params.toString()}` : ""}`,
+        { scroll: false },
+      );
     },
-    [router, searchParams]
+    [router, searchParams],
   );
 
   const filterPanel = (
-    <div className="pm-card space-y-6 p-6">
+    <div className="pm-card space-y-6 p-6 shadow-xl shadow-violet-200/40">
       <div className="flex items-center justify-between">
         <h3 className="pm-heading flex items-center gap-2 font-bold">
           <SlidersHorizontal size={18} className="text-violet-600" /> Filters
@@ -98,7 +109,9 @@ function ExploreContent() {
       </div>
 
       <div>
-        <label className="pm-label" htmlFor="filter-category">Category</label>
+        <label className="pm-label" htmlFor="filter-category">
+          Category
+        </label>
         <select
           id="filter-category"
           className="pm-input"
@@ -125,7 +138,9 @@ function ExploreContent() {
             defaultValue={minPrice}
             key={`min-${minPrice}`}
             onBlur={(e) => updateParams({ minPrice: e.target.value })}
-            onKeyDown={(e) => e.key === "Enter" && updateParams({ minPrice: e.target.value })}
+            onKeyDown={(e) =>
+              e.key === "Enter" && updateParams({ minPrice: e.target.value })
+            }
             aria-label="Minimum price"
           />
           <span className="text-slate-400">—</span>
@@ -137,7 +152,9 @@ function ExploreContent() {
             defaultValue={maxPrice}
             key={`max-${maxPrice}`}
             onBlur={(e) => updateParams({ maxPrice: e.target.value })}
-            onKeyDown={(e) => e.key === "Enter" && updateParams({ maxPrice: e.target.value })}
+            onKeyDown={(e) =>
+              e.key === "Enter" && updateParams({ maxPrice: e.target.value })
+            }
             aria-label="Maximum price"
           />
         </div>
@@ -149,9 +166,13 @@ function ExploreContent() {
           {[4, 3, 0].map((value) => (
             <button
               key={value}
-              onClick={() => updateParams({ rating: value ? String(value) : "" })}
+              onClick={() =>
+                updateParams({ rating: value ? String(value) : "" })
+              }
               className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
-                String(value || "") === rating ? "bg-violet-100 font-semibold text-violet-800" : "hover:bg-violet-50"
+                String(value || "") === rating
+                  ? "bg-violet-100 font-semibold text-violet-800"
+                  : "hover:bg-violet-50"
               }`}
             >
               {value ? (
@@ -167,7 +188,9 @@ function ExploreContent() {
       </div>
 
       <div>
-        <label className="pm-label" htmlFor="filter-filetype">File type</label>
+        <label className="pm-label" htmlFor="filter-filetype">
+          File type
+        </label>
         <select
           id="filter-filetype"
           className="pm-input"
@@ -176,7 +199,9 @@ function ExploreContent() {
         >
           <option value="all">All File Types</option>
           {FILE_TYPES.map((type) => (
-            <option key={type} value={type}>{type}</option>
+            <option key={type} value={type}>
+              {type}
+            </option>
           ))}
         </select>
       </div>
@@ -185,36 +210,55 @@ function ExploreContent() {
 
   return (
     <div className="pm-container py-12">
-      <div className="mb-8 text-center">
-        <span className="pm-badge bg-violet-100 text-violet-700">Marketplace</span>
-        <h1 className="pm-heading mt-3 text-4xl font-extrabold">Explore Products</h1>
-        <p className="mx-auto mt-3 max-w-2xl text-slate-500">
-          Search, filter and sort approved digital products. Everything here is ready for
-          instant download after purchase.
-        </p>
+      <div className="relative mb-12 overflow-hidden rounded-[2rem] bg-[#17122b] px-6 py-12 text-center text-white shadow-2xl shadow-violet-300/40 sm:px-12">
+        <div className="pm-grid-pattern pointer-events-none absolute inset-0" />
+        <div className="pointer-events-none absolute -left-20 top-0 h-64 w-64 rounded-full bg-violet-600/40 blur-3xl" />
+        <div className="pointer-events-none absolute -right-20 bottom-0 h-64 w-64 rounded-full bg-fuchsia-500/30 blur-3xl" />
+        <div className="relative">
+          <span className="pm-badge border border-white/20 bg-white/10 px-4 py-1.5 text-violet-50 backdrop-blur">
+            <span className="pm-pulse-dot h-2 w-2 rounded-full bg-emerald-400" />{" "}
+            Marketplace
+          </span>
+          <h1 className="pm-heading mt-4 text-4xl font-extrabold sm:text-5xl">
+            Explore{" "}
+            <span className="bg-gradient-to-r from-amber-300 to-pink-400 bg-clip-text text-transparent">
+              Products
+            </span>
+          </h1>
+          <p className="mx-auto mt-3 max-w-2xl leading-relaxed text-violet-100/90">
+            Search, filter and sort approved digital products. Everything here
+            is ready for instant download after purchase.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              updateParams({ q: searchInput.trim() });
+            }}
+            className="mx-auto mt-8 flex max-w-2xl items-center gap-2 rounded-[1.35rem] border border-white/50 bg-white p-2 shadow-2xl shadow-black/30 transition focus-within:ring-4 focus-within:ring-violet-400/30"
+          >
+            <span className="ml-1 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-600">
+              <Search size={19} />
+            </span>
+            <input
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search by product name, creator, tag or category..."
+              className="w-full bg-transparent py-1.5 font-medium text-slate-900 caret-violet-600 outline-none placeholder:font-normal placeholder:text-slate-400"
+              aria-label="Search products"
+            />
+            <button
+              type="submit"
+              className="pm-btn pm-btn-primary shrink-0 !py-2.5"
+            >
+              Search
+            </button>
+          </form>
+        </div>
       </div>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          updateParams({ q: searchInput.trim() });
-        }}
-        className="mx-auto mb-10 flex max-w-2xl items-center gap-2 rounded-2xl border border-violet-100 bg-white p-2 shadow-sm"
-      >
-        <Search className="ml-2 shrink-0 text-violet-500" size={21} />
-        <input
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Search by product name, creator, tag or category..."
-          className="w-full bg-transparent py-1.5 outline-none placeholder:text-slate-400"
-          aria-label="Search products"
-        />
-        <button type="submit" className="pm-btn pm-btn-primary shrink-0 !py-2.5">Search</button>
-      </form>
 
       <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
         <aside className="hidden lg:block">
-          <div className="sticky top-24">{filterPanel}</div>
+          <div className="sticky top-32">{filterPanel}</div>
         </aside>
 
         <div>
@@ -222,19 +266,33 @@ function ExploreContent() {
             <p className="text-slate-500">
               {meta ? (
                 <>
-                  Showing <strong className="text-slate-800">{products?.length || 0}</strong> of{" "}
-                  <strong className="text-slate-800">{meta.total}</strong> products
-                  {q && <> for “<strong className="text-violet-700">{q}</strong>”</>}
+                  Showing{" "}
+                  <strong className="text-slate-800">
+                    {products?.length || 0}
+                  </strong>{" "}
+                  of <strong className="text-slate-800">{meta.total}</strong>{" "}
+                  products
+                  {q && (
+                    <>
+                      {" "}
+                      for “<strong className="text-violet-700">{q}</strong>”
+                    </>
+                  )}
                 </>
               ) : (
                 "Loading products..."
               )}
             </p>
             <div className="flex items-center gap-2">
-              <button className="pm-btn pm-btn-outline !py-2.5 lg:hidden" onClick={() => setShowFilters(!showFilters)}>
+              <button
+                className="pm-btn pm-btn-outline !py-2.5 lg:hidden"
+                onClick={() => setShowFilters(!showFilters)}
+              >
                 <SlidersHorizontal size={16} /> Filters
               </button>
-              <label className="sr-only" htmlFor="sort">Sort products</label>
+              <label className="sr-only" htmlFor="sort">
+                Sort products
+              </label>
               <select
                 id="sort"
                 className="pm-input !w-auto !py-2.5"
@@ -263,14 +321,20 @@ function ExploreContent() {
                   <ProductCard key={product._id} product={product} />
                 ))}
               </div>
-              <Pagination meta={meta} onPage={(p) => updateParams({ page: String(p) })} />
+              <Pagination
+                meta={meta}
+                onPage={(p) => updateParams({ page: String(p) })}
+              />
             </>
           ) : (
             <EmptyState
               title="No products match your search"
               message="Try a different keyword, or clear the filters to see the full marketplace."
               action={
-                <button className="pm-btn pm-btn-primary" onClick={() => router.replace("/explore")}>
+                <button
+                  className="pm-btn pm-btn-primary"
+                  onClick={() => router.replace("/explore")}
+                >
                   Clear Search &amp; Filters
                 </button>
               }
@@ -284,7 +348,13 @@ function ExploreContent() {
 
 export default function ExplorePage() {
   return (
-    <Suspense fallback={<div className="pm-container py-16"><ProductSkeletonGrid count={9} /></div>}>
+    <Suspense
+      fallback={
+        <div className="pm-container py-16">
+          <ProductSkeletonGrid count={9} />
+        </div>
+      }
+    >
       <ExploreContent />
     </Suspense>
   );
