@@ -91,7 +91,7 @@ export default function CartPage() {
             </button>
           </div>
 
-          <aside className="pm-card h-fit p-6 lg:sticky lg:top-24">
+          <aside className="pm-card h-fit p-6 lg:sticky lg:top-32">
             <h2 className="pm-heading text-xl font-bold">Order Summary</h2>
             <dl className="mt-5 space-y-3 text-[15px]">
               <div className="flex justify-between">
