@@ -38,7 +38,7 @@ export default function PrivacyPage() {
         {
           heading: "Your choices",
           paragraphs: [
-            "You can update your profile information from your dashboard at any time. To request account deletion or a copy of your data, contact support@pixelmart.example.",
+            "You can update your profile information from your dashboard at any time. To request account deletion or a copy of your data, contact support@pixelmart.shop.",
           ],
         },
       ]}
