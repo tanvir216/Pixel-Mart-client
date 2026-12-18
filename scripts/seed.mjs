@@ -98,6 +98,7 @@ async function ensureUser({
     { email },
     {
       $set: {
+        name,
         role,
         status: "active",
         storeName,
@@ -154,7 +155,7 @@ const seller3 = await ensureUser({
   bio: "Writer and illustrator helping creators publish faster.",
 });
 const buyer = await ensureUser({
-  name: "Demo Buyer",
+  name: "Rakibul Hasan",
   email: "buyer@pixelmart.test",
   password: "Buyer123",
   image: avatar(32),
@@ -195,7 +196,7 @@ for (const seller of [seller1, seller2, seller3]) {
         image: seller.image,
         storeName: seller.storeName,
         storeDescription: seller.storeDescription,
-        portfolio: "https://example.com/portfolio",
+        portfolio: "https://www.behance.net/",
         experience: "3+ years",
         productTypes: "Digital products",
         status: "approved",
@@ -217,7 +218,7 @@ await sellerApplications.updateOne(
       image: applicant.image,
       storeName: "Template Harbor",
       storeDescription: "Landing page templates for startups and agencies.",
-      portfolio: "https://example.com/template-harbor",
+      portfolio: "https://dribbble.com/",
       experience: "2 years of web design",
       productTypes: "HTML and Next.js landing pages",
       status: "pending",
@@ -700,7 +701,8 @@ for (let i = 0; i < 26; i++) {
 }
 console.log(`Paid orders ready (new: ${orderCount})`);
 
-// Verified reviews: only for products each buyer actually purchased above.
+// Reviews for every approved product, so each product's rating average and
+// review count always match the reviews shown on its details page.
 const REVIEW_TEXTS = [
   [
     5,
@@ -734,20 +736,37 @@ const REVIEW_TEXTS = [
     4,
     "Great product overall. Minor tweaks needed for my use case, but the code is easy to follow.",
   ],
+  [
+    5,
+    "The preview images matched the real files exactly. No surprises after download.",
+  ],
+  [
+    5,
+    "Well documented and thoughtfully structured. Customising it for my brand was quick.",
+  ],
+  [
+    4,
+    "Good quality for the price. A few extra examples would make it perfect.",
+  ],
+  [
+    5,
+    "Instant download, clean files, and it worked first try. Very happy with this purchase.",
+  ],
 ];
 let reviewIndex = 0;
-for (const orderBuyer of buyers) {
-  const productIds = [...(purchasedBy.get(orderBuyer.id) || [])].slice(0, 3);
-  for (const productId of productIds) {
-    if (reviewIndex >= REVIEW_TEXTS.length) break;
-    const product = seededProducts.find((p) => p._id === productId);
-    if (!product || product.sellerId === orderBuyer.id) continue;
-    const [rating, comment] = REVIEW_TEXTS[reviewIndex++];
+for (const [productIndex, product] of approved.entries()) {
+  for (const [buyerIndex, orderBuyer] of buyers.entries()) {
+    if (product.sellerId === orderBuyer.id) continue;
+    const [rating, comment] =
+      REVIEW_TEXTS[
+        (productIndex * buyers.length + buyerIndex) % REVIEW_TEXTS.length
+      ];
+    reviewIndex++;
     await reviews.updateOne(
-      { buyerId: orderBuyer.id, productId },
+      { buyerId: orderBuyer.id, productId: product._id },
       {
         $set: {
-          productId,
+          productId: product._id,
           productName: product.name,
           productThumbnail: product.thumbnail,
           buyerId: orderBuyer.id,
@@ -757,16 +776,18 @@ for (const orderBuyer of buyers) {
           comment,
           status: "active",
           moderationReason: "",
-          updatedAt: daysAgo(10 + reviewIndex),
+          updatedAt: daysAgo(5 + (reviewIndex % 40)),
         },
-        $setOnInsert: { createdAt: daysAgo(12 + reviewIndex * 3) },
+        $setOnInsert: { createdAt: daysAgo(8 + (reviewIndex % 60)) },
       },
       { upsert: true },
     );
   }
 }
+console.log(`Reviews ready: ${reviewIndex}`);
 
-// Refresh rating aggregates from the reviews collection.
+// Refresh rating aggregates from the reviews collection only, so the
+// displayed average and count always match the actual reviews.
 for (const product of seededProducts) {
   const [agg] = await reviews
     .aggregate([
@@ -774,20 +795,12 @@ for (const product of seededProducts) {
       { $group: { _id: null, avg: { $avg: "$rating" }, count: { $sum: 1 } } },
     ])
     .toArray();
-  // Give unreviewed approved products a believable baseline from their sales history.
-  const baseline =
-    product.status === "approved" && !agg
-      ? {
-          ratingAvg: 4.4 + (product.totalSales % 5) * 0.1,
-          ratingCount: Math.max(3, Math.round(product.totalSales / 9)),
-        }
-      : null;
   await products.updateOne(
     { slug: product.slug, sellerId: product.sellerId },
     {
       $set: agg
         ? { ratingAvg: Math.round(agg.avg * 10) / 10, ratingCount: agg.count }
-        : baseline || { ratingAvg: 0, ratingCount: 0 },
+        : { ratingAvg: 0, ratingCount: 0 },
     },
   );
 }
