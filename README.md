@@ -4,8 +4,9 @@ PixelMart is a multi-vendor digital product marketplace where independent creato
 
 This repository is the **client** (Next.js App Router). The Express API lives in the separate `pixelmart-server` repository.
 
-- **Live URL:** _add your deployed client URL here_
-- **Server repository:** _add your server GitHub URL here_
+- **Live URL:** https://pixel-mart-client-rho.vercel.app/
+- **Live server API:** https://pixe-mart-server.vercel.app/
+- **Server repository:** https://github.com/tanvir216/Pixe-mart-server
 
 ## Key Features
 
@@ -15,7 +16,7 @@ This repository is the **client** (Next.js App Router). The Express API lives in
 - Become-a-Seller application flow with admin approval that automatically upgrades Buyer → Seller
 - Cart, wishlist and 3-product comparison
 - Stripe checkout (initiated and verified by the Express backend) with payment success/failed/cancelled pages
-- AI-powered product recommendations (called through the backend so the API key stays secret)
+- AI-powered product recommendations via Groq (OpenAI-compatible API, called through the backend so the API key stays secret)
 - Framer Motion animations, responsive design, loading/error/not-found pages
 
 ## Tech Stack
@@ -47,12 +48,6 @@ cp .env.example .env.local   # then fill in the values
 npm run seed                  # demo admin/seller/buyer + products, orders, reviews
 npm run dev                   # http://localhost:3000
 ```
-
-Demo accounts after seeding:
-
-- Admin: `admin@pixelmart.test` / `Admin123`
-- Seller: `seller@pixelmart.test` / `Seller123`
-- Buyer: `buyer@pixelmart.test` / `Buyer123`
 
 ## Deploy
 
