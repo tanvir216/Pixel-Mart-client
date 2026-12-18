@@ -1,16 +1,38 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { Star, PackageSearch, ChevronLeft, ChevronRight, X } from "lucide-react";
+import {
+  Star,
+  PackageSearch,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from "lucide-react";
 
 export function Logo({ light = false, size = "text-2xl" }) {
+  const pathname = usePathname();
+
+  function handleClick() {
+    if (pathname === "/") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
   return (
-    <Link href="/" className="flex items-center gap-2 shrink-0">
+    <Link
+      href="/"
+      onClick={handleClick}
+      aria-label="PixelMart home"
+      className="flex shrink-0 cursor-pointer items-center gap-2"
+    >
       <span className="grid h-10 w-10 place-items-center rounded-xl pm-gradient text-white font-black text-lg shadow-lg shadow-violet-300">
         P
       </span>
-      <span className={`pm-heading font-extrabold ${size} ${light ? "text-white" : "text-[#17122b]"}`}>
+      <span
+        className={`pm-heading font-extrabold ${size} ${light ? "text-white" : "text-[#17122b]"}`}
+      >
         Pixel<span className="text-violet-600">Mart</span>
       </span>
     </Link>
@@ -21,10 +43,20 @@ export function SectionHeading({ eyebrow, title, subtitle, center = true }) {
   return (
     <div className={`mb-10 ${center ? "text-center" : ""}`}>
       {eyebrow && (
-        <span className="pm-badge bg-violet-100 text-violet-700 mb-3">{eyebrow}</span>
+        <span className="pm-badge bg-violet-100 text-violet-700 mb-3">
+          {eyebrow}
+        </span>
       )}
-      <h2 className="pm-heading text-3xl sm:text-4xl font-extrabold">{title}</h2>
-      {subtitle && <p className={`mt-3 text-slate-500 max-w-2xl ${center ? "mx-auto" : ""}`}>{subtitle}</p>}
+      <h2 className="pm-heading text-3xl sm:text-4xl font-extrabold">
+        {title}
+      </h2>
+      {subtitle && (
+        <p
+          className={`mt-3 text-slate-500 max-w-2xl ${center ? "mx-auto" : ""}`}
+        >
+          {subtitle}
+        </p>
+      )}
     </div>
   );
 }
@@ -45,12 +77,19 @@ export function MotionSection({ children, className = "", delay = 0 }) {
 
 export function Stars({ value = 0, size = 16 }) {
   return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`Rated ${value} out of 5`}>
+    <span
+      className="inline-flex items-center gap-0.5"
+      aria-label={`Rated ${value} out of 5`}
+    >
       {[1, 2, 3, 4, 5].map((i) => (
         <Star
           key={i}
           size={size}
-          className={i <= Math.round(value) ? "fill-amber-400 text-amber-400" : "text-slate-300"}
+          className={
+            i <= Math.round(value)
+              ? "fill-amber-400 text-amber-400"
+              : "text-slate-300"
+          }
         />
       ))}
     </span>
@@ -71,7 +110,13 @@ export function StatusBadge({ status }) {
     archived: "bg-slate-200 text-slate-600",
     cancelled: "bg-slate-200 text-slate-600",
   };
-  return <span className={`pm-badge ${styles[status] || "bg-violet-100 text-violet-700"}`}>{status}</span>;
+  return (
+    <span
+      className={`pm-badge ${styles[status] || "bg-violet-100 text-violet-700"}`}
+    >
+      {status}
+    </span>
+  );
 }
 
 export function RoleBadge({ role }) {
@@ -80,7 +125,9 @@ export function RoleBadge({ role }) {
     seller: "bg-violet-100 text-violet-700",
     buyer: "bg-sky-100 text-sky-700",
   };
-  return <span className={`pm-badge ${styles[role] || styles.buyer}`}>{role}</span>;
+  return (
+    <span className={`pm-badge ${styles[role] || styles.buyer}`}>{role}</span>
+  );
 }
 
 export function EmptyState({ title = "Nothing here yet", message, action }) {
@@ -127,7 +174,8 @@ export function Pagination({ meta, onPage }) {
   if (!meta || meta.totalPages <= 1) return null;
   const pages = [];
   for (let i = 1; i <= meta.totalPages; i++) {
-    if (i === 1 || i === meta.totalPages || Math.abs(i - meta.page) <= 1) pages.push(i);
+    if (i === 1 || i === meta.totalPages || Math.abs(i - meta.page) <= 1)
+      pages.push(i);
     else if (pages[pages.length - 1] !== "…") pages.push("…");
   }
   return (
@@ -142,7 +190,9 @@ export function Pagination({ meta, onPage }) {
       </button>
       {pages.map((p, i) =>
         p === "…" ? (
-          <span key={`gap-${i}`} className="px-1 text-slate-400">…</span>
+          <span key={`gap-${i}`} className="px-1 text-slate-400">
+            …
+          </span>
         ) : (
           <button
             key={p}
@@ -151,7 +201,7 @@ export function Pagination({ meta, onPage }) {
           >
             {p}
           </button>
-        )
+        ),
       )}
       <button
         className="pm-btn pm-btn-outline !px-3 !py-2"
@@ -168,7 +218,10 @@ export function Pagination({ meta, onPage }) {
 export function Modal({ open, title, onClose, children, wide = false }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/50 p-3" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/50 p-3"
+      onClick={onClose}
+    >
       <motion.div
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -178,7 +231,11 @@ export function Modal({ open, title, onClose, children, wide = false }) {
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h3 className="pm-heading text-xl font-bold">{title}</h3>
-          <button onClick={onClose} className="pm-btn pm-btn-ghost !p-2" aria-label="Close">
+          <button
+            onClick={onClose}
+            className="pm-btn pm-btn-ghost !p-2"
+            aria-label="Close"
+          >
             <X size={20} />
           </button>
         </div>
@@ -202,7 +259,9 @@ export function StatCard({ icon: Icon, label, value, hint, tone = "violet" }) {
       animate={{ opacity: 1, y: 0 }}
       className="pm-card p-5 flex items-start gap-4"
     >
-      <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tones[tone]}`}>
+      <span
+        className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tones[tone]}`}
+      >
         <Icon size={24} />
       </span>
       <div className="min-w-0">
@@ -217,10 +276,18 @@ export function StatCard({ icon: Icon, label, value, hint, tone = "violet" }) {
 export function Avatar({ src, name, size = "h-10 w-10" }) {
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={name || "User"} className={`${size} rounded-full object-cover border border-violet-100`} />;
+    return (
+      <img
+        src={src}
+        alt={name || "User"}
+        className={`${size} rounded-full object-cover border border-violet-100`}
+      />
+    );
   }
   return (
-    <span className={`${size} grid place-items-center rounded-full pm-gradient text-white font-bold`}>
+    <span
+      className={`${size} grid place-items-center rounded-full pm-gradient text-white font-bold`}
+    >
       {(name || "P").trim().charAt(0).toUpperCase()}
     </span>
   );
