@@ -185,7 +185,7 @@ export default function DashboardShell({ role, title, subtitle, children }) {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1500px] items-stretch">
+    <div className="mx-auto flex w-full max-w-[1500px] items-stretch overflow-x-clip">
       {/* Desktop sidebar */}
       <aside className="sticky top-[108px] hidden h-[calc(100vh-108px)] w-72 shrink-0 border-r border-violet-100 bg-white/80 backdrop-blur lg:block">
         {sidebar}
@@ -198,13 +198,13 @@ export default function DashboardShell({ role, title, subtitle, children }) {
             className="absolute inset-0 bg-black/50"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="absolute left-0 top-0 h-full w-72 bg-white shadow-2xl">
+          <aside className="absolute left-0 top-0 h-full w-72 max-w-[85vw] bg-white shadow-2xl">
             {sidebar}
           </aside>
         </div>
       )}
 
-      <section className="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10">
+      <section className="w-full min-w-0 flex-1 overflow-x-clip px-4 py-8 sm:px-6 lg:px-10">
         <div className="mb-8 flex items-start justify-between gap-4">
           <div>
             <span className="pm-badge border border-violet-200/80 bg-white/80 text-violet-700 shadow-sm shadow-violet-100">
