@@ -15,9 +15,13 @@
 
 html {
   scroll-behavior: smooth;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
+  max-width: 100%;
+  overflow-x: clip;
   color: var(--pm-ink);
   background:
     radial-gradient(
@@ -104,6 +108,8 @@ body {
   }
 
   .pm-card {
+    min-width: 0;
+    max-width: 100%;
     background: linear-gradient(180deg, #ffffff, #fdfcff);
     border: 1px solid var(--pm-border);
     border-radius: 1.5rem;
@@ -178,6 +184,13 @@ body {
       opacity 0.18s;
     cursor: pointer;
     white-space: nowrap;
+    max-width: 100%;
+  }
+  @media (max-width: 639px) {
+    .pm-btn {
+      white-space: normal;
+      text-align: center;
+    }
   }
   .pm-btn:hover {
     transform: translateY(-2px);
