@@ -4,7 +4,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { CreditCard, ShieldCheck, Download, Loader2, Lock } from "lucide-react";
+import {
+  CreditCard,
+  ShieldCheck,
+  Download,
+  Loader2,
+  Lock,
+  Ticket,
+  X,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { formatPrice, effectivePrice } from "@/lib/utils";
 import { useAuth, useCart } from "@/components/Providers";
@@ -15,6 +23,9 @@ export default function CheckoutPage() {
   const { cart } = useCart();
   const router = useRouter();
   const [paying, setPaying] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
 
   // Checkout is a protected page: guests are sent to login and come back here.
   useEffect(() => {
@@ -27,6 +38,54 @@ export default function CheckoutPage() {
   );
   const total = cart.reduce((sum, item) => sum + effectivePrice(item), 0);
   const discount = subtotal - total;
+  const couponDiscount = appliedCoupon
+    ? Number(appliedCoupon.discount) || 0
+    : 0;
+  const finalTotal = appliedCoupon
+    ? Math.max(
+        0,
+        appliedCoupon.total !== undefined &&
+          appliedCoupon.total !== null &&
+          Number.isFinite(Number(appliedCoupon.total))
+          ? Number(appliedCoupon.total)
+          : total - couponDiscount,
+      )
+    : total;
+
+  // A coupon was validated against a specific items total; if the cart
+  // changes, drop it so the shown discount never goes stale.
+  useEffect(() => {
+    if (appliedCoupon && Math.abs(appliedCoupon.forSubtotal - total) > 0.001) {
+      setAppliedCoupon(null);
+    }
+  }, [appliedCoupon, total]);
+
+  async function handleApplyCoupon() {
+    const code = couponInput.trim();
+    if (!code) {
+      toast.error("Enter a coupon code first.");
+      return;
+    }
+    setApplyingCoupon(true);
+    try {
+      const res = await apiFetch("/api/coupons/validate", {
+        method: "POST",
+        body: { code, subtotal: Number(total.toFixed(2)) },
+      });
+      setAppliedCoupon({ ...res.data, forSubtotal: total });
+      toast.success(`Coupon ${res.data.code || code} applied.`);
+    } catch (err) {
+      setAppliedCoupon(null);
+      toast.error(err.message || "That coupon code is not valid.");
+    } finally {
+      setApplyingCoupon(false);
+    }
+  }
+
+  function handleRemoveCoupon() {
+    setAppliedCoupon(null);
+    setCouponInput("");
+  }
 
   async function handlePay() {
     if (!sessionUser) {
@@ -38,7 +97,12 @@ export default function CheckoutPage() {
     try {
       const res = await apiFetch("/api/orders/checkout", {
         method: "POST",
-        body: { productIds: cart.map((item) => item._id) },
+        body: {
+          productIds: cart.map((item) => item._id),
+          ...(appliedCoupon
+            ? { couponCode: appliedCoupon.code || couponInput.trim() }
+            : {}),
+        },
       });
       toast.success("Redirecting to secure Stripe checkout...");
       window.location.href = res.data.url;
@@ -95,12 +159,11 @@ export default function CheckoutPage() {
                   <p className="pm-heading text-lg font-extrabold text-violet-700">
                     {formatPrice(effectivePrice(item))}
                   </p>
-                  {item.discountPrice > 0 &&
-                    item.discountPrice < item.price && (
-                      <p className="text-sm text-slate-400 line-through">
-                        {formatPrice(item.price)}
-                      </p>
-                    )}
+                  {effectivePrice(item) < item.price && (
+                    <p className="text-sm text-slate-400 line-through">
+                      {formatPrice(item.price)}
+                    </p>
+                  )}
                 </div>
               </div>
             ))}
@@ -149,13 +212,73 @@ export default function CheckoutPage() {
                   -{formatPrice(discount)}
                 </dd>
               </div>
+              {appliedCoupon && (
+                <div className="flex justify-between">
+                  <dt className="text-slate-500">
+                    Coupon ({appliedCoupon.code})
+                  </dt>
+                  <dd className="font-semibold text-emerald-600">
+                    -{formatPrice(couponDiscount)}
+                  </dd>
+                </div>
+              )}
               <div className="flex justify-between border-t border-violet-50 pt-3 text-lg">
                 <dt className="font-bold">Final Amount</dt>
                 <dd className="pm-heading font-extrabold text-violet-700">
-                  {formatPrice(total)}
+                  {formatPrice(finalTotal)}
                 </dd>
               </div>
             </dl>
+
+            <div className="mt-5 border-t border-violet-50 pt-5">
+              <label className="pm-label" htmlFor="coupon-code">
+                <span className="inline-flex items-center gap-1.5">
+                  <Ticket size={15} className="text-violet-600" /> Coupon code
+                </span>
+              </label>
+              {appliedCoupon ? (
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-3">
+                  <p className="text-sm font-semibold text-emerald-700">
+                    {appliedCoupon.code} applied — you save{" "}
+                    {formatPrice(couponDiscount)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleRemoveCoupon}
+                    className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-rose-600 hover:underline"
+                  >
+                    <X size={15} /> Remove
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    id="coupon-code"
+                    className="pm-input uppercase"
+                    placeholder="e.g. SAVE10"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleApplyCoupon();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyCoupon}
+                    disabled={applyingCoupon || !couponInput.trim()}
+                    className="pm-btn pm-btn-primary shrink-0"
+                  >
+                    {applyingCoupon ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : null}
+                    Apply
+                  </button>
+                </div>
+              )}
+            </div>
             <button
               onClick={handlePay}
               disabled={paying}
@@ -168,7 +291,7 @@ export default function CheckoutPage() {
               )}
               {paying
                 ? "Preparing payment..."
-                : `Pay ${formatPrice(total)} with Stripe`}
+                : `Pay ${formatPrice(finalTotal)} with Stripe`}
             </button>
             <p className="mt-4 flex items-start gap-2 text-sm text-slate-500">
               <Lock size={16} className="mt-0.5 shrink-0 text-emerald-500" />

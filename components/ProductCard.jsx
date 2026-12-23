@@ -15,7 +15,12 @@ import {
 } from "lucide-react";
 import { useAuth, useCart } from "./Providers";
 import { apiFetch } from "@/lib/api";
-import { formatPrice, effectivePrice } from "@/lib/utils";
+import {
+  formatPrice,
+  effectivePrice,
+  isFlashActive,
+  formatTimeLeft,
+} from "@/lib/utils";
 import { Stars } from "./ui";
 
 export default function ProductCard({ product, showSales = false }) {
@@ -23,12 +28,10 @@ export default function ProductCard({ product, showSales = false }) {
   const { addToCart, toggleCompare, isComparing } = useCart();
   const router = useRouter();
   const price = effectivePrice(product);
-  const hasDiscount =
-    product.discountPrice > 0 && product.discountPrice < product.price;
+  const flashActive = isFlashActive(product);
+  const hasDiscount = price > 0 && price < product.price;
   const discountPercent = hasDiscount
-    ? Math.round(
-        ((product.price - product.discountPrice) / product.price) * 100,
-      )
+    ? Math.round(((product.price - price) / product.price) * 100)
     : 0;
 
   async function handleWishlist(e) {
@@ -81,10 +84,16 @@ export default function ProductCard({ product, showSales = false }) {
           />
           <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#17122b]/55 via-transparent to-transparent opacity-80 transition duration-500 group-hover:opacity-100" />
         </Link>
-        {hasDiscount && (
-          <span className="absolute left-3 top-3 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 px-3 py-1 text-xs font-extrabold text-white shadow-lg shadow-rose-500/40">
-            -{discountPercent}% OFF
+        {flashActive ? (
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 px-3 py-1 text-xs font-extrabold text-white shadow-lg shadow-rose-500/40">
+            <Zap size={13} className="fill-white" /> FLASH SALE -{discountPercent}%
           </span>
+        ) : (
+          hasDiscount && (
+            <span className="absolute left-3 top-3 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 px-3 py-1 text-xs font-extrabold text-white shadow-lg shadow-rose-500/40">
+              -{discountPercent}% OFF
+            </span>
+          )
         )}
         <span className="absolute bottom-3 right-3 rounded-full border border-white/40 bg-white/20 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white backdrop-blur-md">
           {product.fileType}
@@ -167,10 +176,17 @@ export default function ProductCard({ product, showSales = false }) {
                 </span>
               )}
             </div>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
-              <Zap size={13} className="fill-emerald-500 text-emerald-500" />{" "}
-              Instant download
-            </span>
+            {flashActive ? (
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-600">
+                <Zap size={13} className="fill-rose-500 text-rose-500" /> Ends
+                in {formatTimeLeft(product.flashEndsAt)}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                <Zap size={13} className="fill-emerald-500 text-emerald-500" />{" "}
+                Instant download
+              </span>
+            )}
           </div>
           <div className="flex gap-2">
             <Link

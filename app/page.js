@@ -29,6 +29,8 @@ import { apiFetch } from "@/lib/api";
 import SearchBar from "@/components/SearchBar";
 import ProductCard from "@/components/ProductCard";
 import AiRecommender from "@/components/AiRecommender";
+import FlashSale from "@/components/FlashSale";
+import RecentlyViewed from "@/components/RecentlyViewed";
 import {
   SectionHeading,
   MotionSection,
@@ -348,6 +350,9 @@ export default function HomePage() {
         </section>
       )}
 
+      {/* ---------- Flash sale (hidden when none is live) ---------- */}
+      <FlashSale />
+
       {/* ---------- Featured products (6, from MongoDB) ---------- */}
       <section className="pm-container pt-20">
         <SectionHeading
@@ -631,6 +636,9 @@ export default function HomePage() {
           )
         )}
       </section>
+
+      {/* ---------- Recently viewed (hidden when empty) ---------- */}
+      <RecentlyViewed />
 
       {/* ---------- How it works (extra section) ---------- */}
       <section className="pm-container pt-20">

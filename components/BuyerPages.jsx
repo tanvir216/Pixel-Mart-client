@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import {
-  ShoppingBag, Wallet, Download, Star, Eye, Pencil, Trash2, Heart,
+  ShoppingBag, Wallet, Download, Star, Eye, Pencil, Trash2, Heart, Receipt,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { formatPrice, formatDate } from "@/lib/utils";
+import { useAuth } from "./Providers";
 import DashboardShell from "./DashboardShell";
 import ProfileForm from "./ProfileForm";
 import ProductCard from "./ProductCard";
@@ -55,7 +56,90 @@ async function downloadProduct(orderId, productId) {
   }
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isPaidOrder(order) {
+  return order?.status === "paid" || order?.paymentStatus === "paid";
+}
+
+// Opens a self-contained printable invoice (no extra dependencies).
+function openInvoice(order, buyer) {
+  const win = window.open("", "_blank");
+  if (!win) {
+    toast.error("Please allow pop-ups to open the invoice.");
+    return;
+  }
+  const buyerName = order.buyerName || buyer?.name || "PixelMart Buyer";
+  const buyerEmail = order.buyerEmail || buyer?.email || "";
+  const couponDiscount = Number(order.couponDiscount) || 0;
+  const rows = (order.items || [])
+    .map(
+      (item) => `<tr>
+        <td>${escapeHtml(item.name)}<div class="muted">by ${escapeHtml(item.sellerName || "PixelMart seller")}</div></td>
+        <td class="right">${escapeHtml(formatPrice(item.price))}</td>
+      </tr>`,
+    )
+    .join("");
+  const couponRow =
+    couponDiscount > 0 || order.couponCode
+      ? `<tr><td>Coupon${order.couponCode ? ` (${escapeHtml(order.couponCode)})` : ""}</td><td class="right green">-${escapeHtml(formatPrice(couponDiscount))}</td></tr>`
+      : "";
+  win.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>PixelMart Invoice ${escapeHtml(order._id)}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #1e1b2e; margin: 40px; }
+  h1 { color: #6d28d9; margin: 0 0 4px; font-size: 28px; }
+  .muted { color: #6b7280; font-size: 13px; }
+  .meta { margin: 24px 0; line-height: 1.7; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid #ede9fe; text-align: left; vertical-align: top; }
+  th { color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .right { text-align: right; }
+  .green { color: #059669; }
+  .total td { border-bottom: none; border-top: 2px solid #6d28d9; font-size: 18px; font-weight: bold; color: #6d28d9; }
+  button { margin-top: 28px; padding: 10px 22px; border: none; border-radius: 10px; background: #6d28d9; color: #fff; font-size: 15px; font-weight: bold; cursor: pointer; }
+  @media print { button { display: none; } body { margin: 16px; } }
+</style>
+</head>
+<body>
+  <h1>PixelMart Invoice</h1>
+  <div class="muted">Digital product marketplace — thank you for your purchase.</div>
+  <div class="meta">
+    <div><strong>Order ID:</strong> ${escapeHtml(order._id)}</div>
+    <div><strong>Date:</strong> ${escapeHtml(formatDate(order.createdAt))}</div>
+    <div><strong>Buyer:</strong> ${escapeHtml(buyerName)}${buyerEmail ? ` (${escapeHtml(buyerEmail)})` : ""}</div>
+    ${order.transactionId ? `<div><strong>Transaction ID:</strong> ${escapeHtml(order.transactionId)}</div>` : ""}
+  </div>
+  <table>
+    <thead><tr><th>Product</th><th class="right">Price</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <table>
+    <tbody>
+      <tr><td>Subtotal</td><td class="right">${escapeHtml(formatPrice(order.subtotal))}</td></tr>
+      <tr><td>Discount</td><td class="right green">-${escapeHtml(formatPrice(order.discount))}</td></tr>
+      ${couponRow}
+      <tr class="total"><td>Total Paid</td><td class="right">${escapeHtml(formatPrice(order.total))}</td></tr>
+    </tbody>
+  </table>
+  <button onclick="window.print()">Print / Save as PDF</button>
+</body>
+</html>`);
+  win.document.close();
+}
+
 function OrderDetailsModal({ order, onClose }) {
+  const { user, sessionUser } = useAuth();
   if (!order) return null;
   return (
     <Modal open title="Order Details" onClose={onClose} wide>
@@ -89,8 +173,19 @@ function OrderDetailsModal({ order, onClose }) {
       <dl className="mt-5 space-y-2 border-t border-violet-50 pt-4 text-[15px]">
         <div className="flex justify-between"><dt className="text-slate-500">Subtotal</dt><dd className="font-semibold">{formatPrice(order.subtotal)}</dd></div>
         <div className="flex justify-between"><dt className="text-slate-500">Discount</dt><dd className="font-semibold text-emerald-600">-{formatPrice(order.discount)}</dd></div>
+        {(Number(order.couponDiscount) > 0 || order.couponCode) && (
+          <div className="flex justify-between"><dt className="text-slate-500">Coupon{order.couponCode ? ` (${order.couponCode})` : ""}</dt><dd className="font-semibold text-emerald-600">-{formatPrice(order.couponDiscount)}</dd></div>
+        )}
         <div className="flex justify-between text-lg"><dt className="font-bold">Total Paid</dt><dd className="font-extrabold text-violet-700">{formatPrice(order.total)}</dd></div>
       </dl>
+      {isPaidOrder(order) && (
+        <button
+          className="pm-btn pm-btn-outline mt-5"
+          onClick={() => openInvoice(order, user || sessionUser)}
+        >
+          <Receipt size={16} /> Invoice
+        </button>
+      )}
     </Modal>
   );
 }
@@ -178,6 +273,7 @@ export function BuyerOverview() {
 }
 
 export function BuyerPurchases() {
+  const { user, sessionUser } = useAuth();
   const [page, setPage] = useState(1);
   const { data, meta, loading, error } = useFetch(`/api/orders/mine?page=${page}&limit=10`);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -223,6 +319,11 @@ export function BuyerPurchases() {
                         {order.status === "paid" && order.items.length === 1 && (
                           <button className="pm-btn pm-btn-primary !px-3 !py-2 text-sm" onClick={() => downloadProduct(order._id, order.items[0].productId)}>
                             <Download size={15} /> Download
+                          </button>
+                        )}
+                        {isPaidOrder(order) && (
+                          <button className="pm-btn pm-btn-outline !px-3 !py-2 text-sm" onClick={() => openInvoice(order, user || sessionUser)}>
+                            <Receipt size={15} /> Invoice
                           </button>
                         )}
                       </div>

@@ -108,6 +108,8 @@ function CartProvider({ children }) {
             sellerName: product.sellerName,
             price: product.price,
             discountPrice: product.discountPrice,
+            flashPrice: product.flashPrice,
+            flashEndsAt: product.flashEndsAt,
             effectivePrice: product.effectivePrice,
           },
         ]);

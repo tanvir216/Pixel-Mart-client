@@ -21,9 +21,17 @@ import {
   Star,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { formatPrice, formatDate, effectivePrice } from "@/lib/utils";
+import {
+  formatPrice,
+  formatDate,
+  effectivePrice,
+  isFlashActive,
+  formatTimeLeft,
+} from "@/lib/utils";
 import { useAuth, useCart } from "@/components/Providers";
 import ProductCard from "@/components/ProductCard";
+import ProductQA from "@/components/ProductQA";
+import { RECENTLY_VIEWED_KEY } from "@/components/RecentlyViewed";
 import {
   Stars,
   Avatar,
@@ -74,6 +82,43 @@ export default function ProductDetailsPage() {
     load(true);
   }, [load]);
 
+  // Remember this product for the home page "Recently Viewed" section.
+  // Store exactly the fields ProductCard needs so it can render as-is.
+  useEffect(() => {
+    if (!product?._id) return;
+    try {
+      const entry = {
+        _id: product._id,
+        name: product.name,
+        thumbnail: product.thumbnail,
+        category: product.category,
+        fileType: product.fileType,
+        shortDescription: product.shortDescription,
+        sellerId: product.sellerId,
+        sellerName: product.sellerName,
+        price: product.price,
+        discountPrice: product.discountPrice,
+        flashPrice: product.flashPrice,
+        flashEndsAt: product.flashEndsAt,
+        ratingAvg: product.ratingAvg,
+        ratingCount: product.ratingCount,
+        totalSales: product.totalSales,
+      };
+      const existing = JSON.parse(
+        localStorage.getItem(RECENTLY_VIEWED_KEY) || "[]",
+      );
+      const rest = (Array.isArray(existing) ? existing : []).filter(
+        (item) => item && String(item._id) !== String(product._id),
+      );
+      localStorage.setItem(
+        RECENTLY_VIEWED_KEY,
+        JSON.stringify([entry, ...rest].slice(0, 8)),
+      );
+    } catch (_) {
+      /* storage unavailable — recently viewed is best-effort */
+    }
+  }, [product]);
+
   if (loading) return <Spinner label="Loading product..." />;
   if (error || !product) {
     return (
@@ -95,8 +140,8 @@ export default function ProductDetailsPage() {
   }
 
   const price = effectivePrice(product);
-  const hasDiscount =
-    product.discountPrice > 0 && product.discountPrice < product.price;
+  const flashActive = isFlashActive(product);
+  const hasDiscount = price > 0 && price < product.price;
   const myReview = user
     ? reviews.find((r) => String(r.buyerId) === String(user._id))
     : null;
@@ -327,6 +372,12 @@ export default function ProductDetailsPage() {
                   </>
                 )}
               </div>
+              {flashActive && (
+                <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 px-3.5 py-1.5 text-sm font-bold text-white shadow-lg shadow-rose-500/30">
+                  <Zap size={15} className="fill-white" /> Flash sale — ends
+                  in {formatTimeLeft(product.flashEndsAt)}
+                </p>
+              )}
 
               <dl className="mt-5 space-y-2.5 border-t border-violet-50 pt-5 text-sm">
                 <div className="flex justify-between">
@@ -542,6 +593,9 @@ export default function ProductDetailsPage() {
           )}
         </div>
       </section>
+
+      {/* Questions & answers */}
+      <ProductQA product={product} />
 
       {/* Related */}
       {related.length > 0 && (

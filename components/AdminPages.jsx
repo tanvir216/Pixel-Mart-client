@@ -19,9 +19,16 @@ import {
   Ban,
   ShieldCheck,
   PlusCircle,
+  Zap,
+  Ticket,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { formatPrice, formatDate, effectivePrice } from "@/lib/utils";
+import {
+  formatPrice,
+  formatDate,
+  effectivePrice,
+  isFlashActive,
+} from "@/lib/utils";
 import DashboardShell from "./DashboardShell";
 import {
   ChartCard,
@@ -80,6 +87,15 @@ async function confirmAction({
     confirmButtonColor: danger ? "#e11d48" : "#6d28d9",
   });
   return result.isConfirmed;
+}
+
+// ISO date -> value for <input type="datetime-local"> in local time.
+function toLocalInputValue(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function AdminOverview() {
@@ -670,6 +686,9 @@ export function AdminProducts() {
   const [page, setPage] = useState(1);
   const [rejecting, setRejecting] = useState(null);
   const [reason, setReason] = useState("");
+  const [flashing, setFlashing] = useState(null);
+  const [flashForm, setFlashForm] = useState({ flashPrice: "", flashEndsAt: "" });
+  const [savingFlash, setSavingFlash] = useState(false);
   const [categoryForm, setCategoryForm] = useState({
     name: "",
     description: "",
@@ -723,6 +742,59 @@ export function AdminProducts() {
       reload();
     } catch (err) {
       toast.error(err.message);
+    }
+  }
+
+  function openFlash(product) {
+    setFlashing(product);
+    setFlashForm({
+      flashPrice: product.flashPrice ?? "",
+      flashEndsAt: toLocalInputValue(product.flashEndsAt),
+    });
+  }
+
+  async function saveFlash(e) {
+    e.preventDefault();
+    const flashPrice = Number(flashForm.flashPrice);
+    if (!(flashPrice > 0))
+      return toast.error("Flash price must be greater than 0.");
+    if (flashPrice >= Number(flashing.price))
+      return toast.error("Flash price must be lower than the regular price.");
+    if (!flashForm.flashEndsAt)
+      return toast.error("Pick when the flash sale ends.");
+    const flashEndsAt = new Date(flashForm.flashEndsAt);
+    if (Number.isNaN(flashEndsAt.getTime()) || flashEndsAt <= new Date())
+      return toast.error("Flash sale end must be in the future.");
+    setSavingFlash(true);
+    try {
+      await apiFetch(`/api/products/${flashing._id}/flash`, {
+        method: "PATCH",
+        body: { flashPrice, flashEndsAt: flashEndsAt.toISOString() },
+      });
+      toast.success("Flash sale saved.");
+      setFlashing(null);
+      reload();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSavingFlash(false);
+    }
+  }
+
+  async function clearFlash() {
+    setSavingFlash(true);
+    try {
+      await apiFetch(`/api/products/${flashing._id}/flash`, {
+        method: "PATCH",
+        body: { flashPrice: null, flashEndsAt: null },
+      });
+      toast.success("Flash sale cleared.");
+      setFlashing(null);
+      reload();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSavingFlash(false);
     }
   }
 
@@ -811,6 +883,12 @@ export function AdminProducts() {
                     <td>{product.category}</td>
                     <td className="font-semibold text-violet-700">
                       {formatPrice(effectivePrice(product))}
+                      {isFlashActive(product) && (
+                        <span className="mt-1 flex items-center gap-1 text-xs font-bold text-rose-600">
+                          <Zap size={12} className="fill-rose-500" /> Flash
+                          until {formatDate(product.flashEndsAt)}
+                        </span>
+                      )}
                     </td>
                     <td>
                       <StatusBadge status={product.status} />
@@ -850,6 +928,12 @@ export function AdminProducts() {
                             <Archive size={15} />
                           </button>
                         )}
+                        <button
+                          className="pm-btn pm-btn-outline !px-3 !py-2 text-sm text-amber-600"
+                          onClick={() => openFlash(product)}
+                        >
+                          <Zap size={15} /> Flash
+                        </button>
                         <button
                           className="pm-btn pm-btn-ghost !px-3 !py-2 text-sm text-rose-600"
                           onClick={() => deleteProduct(product)}
@@ -942,6 +1026,363 @@ export function AdminProducts() {
           </div>
         )}
       </Modal>
+
+      <Modal
+        open={Boolean(flashing)}
+        title="Flash Sale"
+        onClose={() => setFlashing(null)}
+      >
+        {flashing && (
+          <form onSubmit={saveFlash}>
+            <p className="text-slate-600">
+              Set a flash price for <strong>{flashing.name}</strong> (regular
+              price {formatPrice(flashing.price)}). Buyers see the flash price
+              until the end time.
+            </p>
+            <label className="pm-label mt-5" htmlFor="flash-price">
+              Flash price ($) *
+            </label>
+            <input
+              id="flash-price"
+              type="number"
+              min="0"
+              step="0.01"
+              className="pm-input"
+              placeholder="e.g. 9.99"
+              value={flashForm.flashPrice}
+              onChange={(e) =>
+                setFlashForm({ ...flashForm, flashPrice: e.target.value })
+              }
+            />
+            <label className="pm-label mt-4" htmlFor="flash-ends">
+              Ends at *
+            </label>
+            <input
+              id="flash-ends"
+              type="datetime-local"
+              className="pm-input"
+              value={flashForm.flashEndsAt}
+              onChange={(e) =>
+                setFlashForm({ ...flashForm, flashEndsAt: e.target.value })
+              }
+            />
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                type="submit"
+                disabled={savingFlash}
+                className="pm-btn pm-btn-primary"
+              >
+                <Zap size={16} /> {savingFlash ? "Saving..." : "Save Flash Sale"}
+              </button>
+              {(flashing.flashPrice || flashing.flashEndsAt) && (
+                <button
+                  type="button"
+                  disabled={savingFlash}
+                  className="pm-btn pm-btn-outline text-rose-600"
+                  onClick={clearFlash}
+                >
+                  Clear Flash Sale
+                </button>
+              )}
+              <button
+                type="button"
+                className="pm-btn pm-btn-outline"
+                onClick={() => setFlashing(null)}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+    </DashboardShell>
+  );
+}
+
+export function AdminCoupons() {
+  const { data, loading, error, reload } = useFetch("/api/coupons/admin/all");
+  const [form, setForm] = useState({
+    code: "",
+    type: "percent",
+    value: "",
+    minSubtotal: "",
+    maxDiscount: "",
+    expiresAt: "",
+    usageLimit: "",
+    active: true,
+  });
+  const [creating, setCreating] = useState(false);
+  const coupons = Array.isArray(data) ? data : [];
+
+  function setField(field, value) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
+
+  async function createCoupon(e) {
+    e.preventDefault();
+    if (!form.code.trim()) return toast.error("Coupon code is required.");
+    const value = Number(form.value);
+    if (!(value > 0)) return toast.error("Coupon value must be greater than 0.");
+    if (form.type === "percent" && value > 100)
+      return toast.error("Percent value cannot be more than 100.");
+    const optionalNumber = (v) => (v === "" ? null : Number(v));
+    setCreating(true);
+    try {
+      await apiFetch("/api/coupons/admin", {
+        method: "POST",
+        body: {
+          code: form.code.trim().toUpperCase(),
+          type: form.type,
+          value,
+          minSubtotal: optionalNumber(form.minSubtotal),
+          maxDiscount: optionalNumber(form.maxDiscount),
+          expiresAt: form.expiresAt
+            ? new Date(form.expiresAt).toISOString()
+            : null,
+          usageLimit: optionalNumber(form.usageLimit),
+          active: form.active,
+        },
+      });
+      toast.success("Coupon created.");
+      setForm({
+        code: "",
+        type: "percent",
+        value: "",
+        minSubtotal: "",
+        maxDiscount: "",
+        expiresAt: "",
+        usageLimit: "",
+        active: true,
+      });
+      reload();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function deleteCoupon(coupon) {
+    if (
+      !(await confirmAction({
+        title: "Delete this coupon?",
+        text: `"${coupon.code}" will stop working immediately.`,
+        confirmText: "Yes, delete",
+        danger: true,
+      }))
+    )
+      return;
+    try {
+      await apiFetch(`/api/coupons/admin/${coupon._id}`, { method: "DELETE" });
+      toast.success("Coupon deleted.");
+      reload();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  }
+
+  return (
+    <DashboardShell
+      role="admin"
+      title="Coupon Management"
+      subtitle="Create discount codes buyers can apply at checkout."
+    >
+      <form onSubmit={createCoupon} className="pm-card mb-8 p-6">
+        <h2 className="pm-heading flex items-center gap-2 text-lg font-bold">
+          <Ticket size={20} className="text-violet-600" /> Create Coupon
+        </h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label className="pm-label" htmlFor="coupon-code">
+              Code *
+            </label>
+            <input
+              id="coupon-code"
+              className="pm-input uppercase"
+              placeholder="e.g. SAVE10"
+              value={form.code}
+              onChange={(e) => setField("code", e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="pm-label" htmlFor="coupon-type">
+              Type *
+            </label>
+            <select
+              id="coupon-type"
+              className="pm-input"
+              value={form.type}
+              onChange={(e) => setField("type", e.target.value)}
+            >
+              <option value="percent">Percent (%)</option>
+              <option value="fixed">Fixed amount ($)</option>
+            </select>
+          </div>
+          <div>
+            <label className="pm-label" htmlFor="coupon-value">
+              Value *
+            </label>
+            <input
+              id="coupon-value"
+              type="number"
+              min="0"
+              step="0.01"
+              className="pm-input"
+              placeholder={form.type === "percent" ? "e.g. 10" : "e.g. 5"}
+              value={form.value}
+              onChange={(e) => setField("value", e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="pm-label" htmlFor="coupon-min">
+              Minimum subtotal ($)
+            </label>
+            <input
+              id="coupon-min"
+              type="number"
+              min="0"
+              step="0.01"
+              className="pm-input"
+              placeholder="No minimum"
+              value={form.minSubtotal}
+              onChange={(e) => setField("minSubtotal", e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="pm-label" htmlFor="coupon-max">
+              Max discount ($)
+            </label>
+            <input
+              id="coupon-max"
+              type="number"
+              min="0"
+              step="0.01"
+              className="pm-input"
+              placeholder="No cap"
+              value={form.maxDiscount}
+              onChange={(e) => setField("maxDiscount", e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="pm-label" htmlFor="coupon-expires">
+              Expires at
+            </label>
+            <input
+              id="coupon-expires"
+              type="datetime-local"
+              className="pm-input"
+              value={form.expiresAt}
+              onChange={(e) => setField("expiresAt", e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="pm-label" htmlFor="coupon-limit">
+              Usage limit
+            </label>
+            <input
+              id="coupon-limit"
+              type="number"
+              min="1"
+              step="1"
+              className="pm-input"
+              placeholder="Unlimited"
+              value={form.usageLimit}
+              onChange={(e) => setField("usageLimit", e.target.value)}
+            />
+          </div>
+          <label className="flex items-end gap-2 pb-3 font-medium text-slate-600">
+            <input
+              type="checkbox"
+              className="h-5 w-5 accent-violet-600"
+              checked={form.active}
+              onChange={(e) => setField("active", e.target.checked)}
+            />
+            Active
+          </label>
+        </div>
+        <button
+          type="submit"
+          disabled={creating}
+          className="pm-btn pm-btn-primary mt-5"
+        >
+          <PlusCircle size={17} /> {creating ? "Creating..." : "Create Coupon"}
+        </button>
+      </form>
+
+      {loading ? (
+        <Spinner label="Loading coupons..." />
+      ) : error ? (
+        <EmptyState title="Could not load coupons" message={error} />
+      ) : coupons.length ? (
+        <div className="pm-card overflow-x-auto pm-scrollbar">
+          <table className="pm-table min-w-[900px]">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Discount</th>
+                <th>Min Subtotal</th>
+                <th>Max Discount</th>
+                <th>Expires</th>
+                <th>Usage</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {coupons.map((coupon) => (
+                <tr key={coupon._id}>
+                  <td className="font-bold text-violet-700">{coupon.code}</td>
+                  <td>
+                    {String(coupon.type || "").includes("percent")
+                      ? `${coupon.value}% off`
+                      : `${formatPrice(coupon.value)} off`}
+                  </td>
+                  <td>
+                    {coupon.minSubtotal
+                      ? formatPrice(coupon.minSubtotal)
+                      : "—"}
+                  </td>
+                  <td>
+                    {coupon.maxDiscount
+                      ? formatPrice(coupon.maxDiscount)
+                      : "—"}
+                  </td>
+                  <td>{formatDate(coupon.expiresAt)}</td>
+                  <td>
+                    {coupon.usedCount ?? coupon.usageCount ?? 0}
+                    {coupon.usageLimit ? ` / ${coupon.usageLimit}` : ""}
+                  </td>
+                  <td>
+                    <span
+                      className={`pm-badge ${
+                        coupon.active === false
+                          ? "bg-slate-200 text-slate-600"
+                          : "bg-emerald-100 text-emerald-700"
+                      }`}
+                    >
+                      {coupon.active === false ? "inactive" : "active"}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      className="pm-btn pm-btn-ghost !px-3 !py-2 text-sm text-rose-600"
+                      onClick={() => deleteCoupon(coupon)}
+                      aria-label={`Delete coupon ${coupon.code}`}
+                    >
+                      <Trash2 size={15} /> Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyState
+          title="No coupons yet"
+          message="Create your first discount code above."
+        />
+      )}
     </DashboardShell>
   );
 }

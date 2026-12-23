@@ -19,6 +19,7 @@ import {
   ClipboardCheck,
   CreditCard,
   MessageSquareWarning,
+  Ticket,
   LogOut,
   Menu,
   X,
@@ -86,6 +87,11 @@ const NAV = {
       href: "/dashboard/admin/reviews",
       label: "Review Management",
       icon: MessageSquareWarning,
+    },
+    {
+      href: "/dashboard/admin/coupons",
+      label: "Coupon Management",
+      icon: Ticket,
     },
   ],
 };

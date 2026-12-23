@@ -66,12 +66,11 @@ export default function CartPage() {
                     <p className="pm-heading text-xl font-extrabold text-violet-700">
                       {formatPrice(effectivePrice(item))}
                     </p>
-                    {item.discountPrice > 0 &&
-                      item.discountPrice < item.price && (
-                        <p className="text-sm text-slate-400 line-through">
-                          {formatPrice(item.price)}
-                        </p>
-                      )}
+                    {effectivePrice(item) < item.price && (
+                      <p className="text-sm text-slate-400 line-through">
+                        {formatPrice(item.price)}
+                      </p>
+                    )}
                   </div>
                   <button
                     onClick={() => removeFromCart(item._id)}
