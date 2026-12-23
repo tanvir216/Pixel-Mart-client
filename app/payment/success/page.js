@@ -12,7 +12,7 @@ function SuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const { clearCart } = useCart();
-  const [state, setState] = useState({ status: "verifying", orderId: "" });
+  const [state, setState] = useState({ status: "verifying", orderId: "", order: null });
   const started = useRef(false);
 
   useEffect(() => {
@@ -31,7 +31,7 @@ function SuccessContent() {
         });
         clearCart();
         toast.success("Payment verified. Your downloads are ready!");
-        setState({ status: "success", orderId: res.data._id });
+        setState({ status: "success", orderId: res.data._id, order: res.data });
       } catch (err) {
         toast.error(err.message);
         setState({ status: "failed", orderId: "" });
@@ -49,8 +49,9 @@ function SuccessContent() {
       <PaymentResult
         type="success"
         title="Payment successful!"
-        message="Thank you for your purchase. Your digital products are unlocked and ready to download from your buyer dashboard."
+        message="Thank you for your purchase. Download your payment voucher and your digital products below."
         orderId={state.orderId}
+        order={state.order}
       />
     );
   }
