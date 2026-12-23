@@ -1,5 +1,4 @@
 
-
 import { MongoClient } from "mongodb";
 
 const uri = process.env.MONGODB_URI;
@@ -17,6 +16,24 @@ const users = db.collection("user");
 const products = db.collection("products");
 const reviews = db.collection("reviews");
 const sellerApplications = db.collection("sellerApplications");
+
+// Diagnostics (prints no secrets): confirm this is the live database.
+// Live site currently has 11 users, 20 products (16 approved).
+console.log(`Database name: ${db.databaseName}`);
+console.log(
+  `Before: users=${await users.countDocuments()} products=${await products.countDocuments()} ` +
+    `approved=${await products.countDocuments({ status: "approved" })} reviews=${await reviews.countDocuments()}`,
+);
+const findashBefore = await products.findOne({ name: /FinDash/ });
+if (findashBefore) {
+  console.log(
+    `Before: ${findashBefore.name} header=${findashBefore.ratingAvg} (${findashBefore.ratingCount} reviews)`,
+  );
+} else {
+  console.error(
+    "WARNING: FinDash product not found — this may not be the live database.",
+  );
+}
 
 const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
@@ -182,5 +199,20 @@ for (const product of allProducts) {
   }
 }
 
+// Read-back verification: header count must equal listed active reviews.
+const findashAfter = await products.findOne({ name: /FinDash/ });
+if (findashAfter) {
+  const listed = await reviews.countDocuments({
+    productId: String(findashAfter._id),
+    status: "active",
+  });
+  console.log(
+    `After: ${findashAfter.name} header=${findashAfter.ratingAvg} (${findashAfter.ratingCount} reviews), listed=${listed} -> ` +
+      (findashAfter.ratingCount === listed ? "MATCH" : "MISMATCH"),
+  );
+}
+console.log(
+  `Demo Buyer reviews remaining: ${await reviews.countDocuments({ reviewerName: "Demo Buyer" })}`,
+);
 console.log("\nRating fix complete. Refresh the live site to see the change.");
 await client.close();
