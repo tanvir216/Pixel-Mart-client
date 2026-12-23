@@ -57,6 +57,10 @@ async function downloadProduct(orderId, productId) {
   }
 }
 
+function isPaidOrder(order) {
+  return order?.status === "paid" || order?.paymentStatus === "paid";
+}
+
 function OrderDetailsModal({ order, onClose }) {
   const { user, sessionUser } = useAuth();
   if (!order) return null;
